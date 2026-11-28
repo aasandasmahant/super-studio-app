@@ -203,4 +203,16 @@ router.post('/reports', (req, res) => {
   res.status(201).json({ ok: true, report, reportsCount: state.reportedMessages.length });
 });
 
+router.delete('/reports/:reportId', (req, res) => {
+  const rid = String(req.params.reportId || '').trim();
+  if (!rid) return res.status(400).json({ ok: false, error: 'reportId is required' });
+  const state = typeof chatState !== 'undefined' && chatState ? chatState : null;
+  if (!state || !Array.isArray(state.reportedMessages)) {
+    return res.json({ ok: true, removed: false, reportId: rid });
+  }
+  const before = state.reportedMessages.length;
+  state.reportedMessages = state.reportedMessages.filter((r) => String((r && (r.id || r.reportId)) || '') !== rid);
+  res.json({ ok: true, removed: state.reportedMessages.length < before, reportId: rid, reportsCount: state.reportedMessages.length });
+});
+
 module.exports = router;
