@@ -61,4 +61,71 @@ router.post('/moderate', (req, res) => {
   res.status(201).json({ ok: true, moderation: entry });
 });
 
+router.get('/insights', (req, res) => {
+  const state = typeof chatState !== 'undefined' && chatState ? chatState : { rooms: [], messages: [], mutedOrBannedUsers: [], reportedMessages: [] };
+  const msgs = Array.isArray(state.messages) ? state.messages : [];
+  const now = Date.now();
+  const dayMs = 24 * 60 * 60 * 1000;
+
+  function buildPeriod(daysCount, label) {
+    const startTs = now - daysCount * dayMs;
+    const buckets = [];
+    for (let i = daysCount - 1; i >= 0; i--) {
+      const bStart = now - (i + 1) * dayMs;
+      const bEnd = now - i * dayMs;
+      const dayKey = new Date(bEnd).toISOString().slice(0, 10);
+      const matching = msgs.filter((m) => {
+        const ts = m && m.createdAt ? new Date(m.createdAt).getTime() : now;
+        return ts >= bStart && ts < bEnd;
+      });
+      const activeUsers = new Set(matching.map((m) => m && m.userId).filter(Boolean));
+      buckets.push({
+        date: dayKey,
+        messages: matching.length,
+        activeUsers: activeUsers.size
+      });
+    }
+    const periodMsgs = msgs.filter((m) => {
+      const ts = m && m.createdAt ? new Date(m.createdAt).getTime() : now;
+      return ts >= startTs;
+    });
+    const periodUsers = new Set(periodMsgs.map((m) => m && m.userId).filter(Boolean));
+    return {
+      range: label,
+      totalMessages: periodMsgs.length,
+      activeUsers: periodUsers.size,
+      series: buckets
+    };
+  }
+
+  const countryMap = {};
+  const countryUsersMap = {};
+  for (const m of msgs) {
+    const c = (m && (m.country || m.countryCode) ? String(m.country || m.countryCode).trim() : 'Unknown') || 'Unknown';
+    countryMap[c] = (countryMap[c] || 0) + 1;
+    if (!countryUsersMap[c]) countryUsersMap[c] = new Set();
+    if (m && m.userId) countryUsersMap[c].add(m.userId);
+  }
+
+  const topCountries = Object.keys(countryMap)
+    .map((country) => ({
+      country,
+      messages: countryMap[country],
+      activeUsers: countryUsersMap[country] ? countryUsersMap[country].size : 0
+    }))
+    .sort((a, b) => b.activeUsers - a.activeUsers || b.messages - a.messages);
+
+  res.json({
+    ok: true,
+    generatedAt: new Date(now).toISOString(),
+    graphs: {
+      daily: buildPeriod(1, 'daily'),
+      sevenDay: buildPeriod(7, '7d'),
+      fifteenDay: buildPeriod(15, '15d'),
+      monthly: buildPeriod(30, '30d')
+    },
+    topCountries
+  });
+});
+
 module.exports = router;
