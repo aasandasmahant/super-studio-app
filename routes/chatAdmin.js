@@ -153,4 +153,23 @@ router.get('/reports', (req, res) => {
   });
 });
 
+router.delete('/moderate/:userId', (req, res) => {
+  const targetId = String(req.params.userId || '').trim();
+  if (!targetId) {
+    return res.status(400).json({ ok: false, error: 'userId is required' });
+  }
+  const state = typeof chatState !== 'undefined' && chatState ? chatState : null;
+  if (!state || !Array.isArray(state.mutedOrBannedUsers)) {
+    return res.json({ ok: true, removed: false, userId: targetId });
+  }
+  const before = state.mutedOrBannedUsers.length;
+  state.mutedOrBannedUsers = state.mutedOrBannedUsers.filter((u) => {
+    if (!u) return false;
+    if (typeof u === 'string') return u !== targetId;
+    return String(u.userId || u.id || '') !== targetId;
+  });
+  const removed = state.mutedOrBannedUsers.length < before;
+  res.json({ ok: true, removed, userId: targetId, mutedOrBannedCount: state.mutedOrBannedUsers.length });
+});
+
 module.exports = router;
