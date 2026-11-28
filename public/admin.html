@@ -123,5 +123,48 @@
         }
       }
     </script>
+
+    <script>
+      function renderBarSeries(title, series) {
+        const list = Array.isArray(series) ? series.slice(-10) : [];
+        const maxVal = Math.max(1, ...list.map(x => Number(x.messages || 0)));
+        const rows = list.map(x => {
+          const msgs = Number(x.messages || 0);
+          const users = Number(x.activeUsers || 0);
+          const pct = Math.max(4, Math.round((msgs / maxVal) * 100));
+          return '<div style="margin:4px 0;font-size:12px;">' +
+            '<div style="display:flex;justify-content:space-between;"><span>' + (x.date || '') + '</span><span>' + msgs + ' msgs · ' + users + ' users</span></div>' +
+            '<div style="background:#222;height:7px;border-radius:4px;overflow:hidden;margin-top:2px;"><div style="width:' + pct + '%;background:#22c55e;height:100%;"></div></div>' +
+            '</div>';
+        }).join('');
+        return '<div style="margin-top:10px;"><b>' + title + ' (latest bars)</b>' + (rows || '<div style="font-size:12px;color:#aaa;">No data yet</div>') + '</div>';
+      }
+      const prevLoadChatInsights = typeof loadChatInsights === 'function' ? loadChatInsights : null;
+      window.addEventListener('DOMContentLoaded', () => {
+        const box = document.getElementById('chatInsightsBox');
+        const origFetch = window.fetch.bind(window);
+        window.fetch = async (url, opts) => {
+          const res = await origFetch(url, opts);
+          if (String(url).includes('/api/chat/insights') && box) {
+            const clone = res.clone();
+            clone.json().then(d => {
+              if (d && d.ok && d.graphs) {
+                const g = d.graphs;
+                const cBars = (d.topCountries || []).slice(0, 6).map(c =>
+                  '<div style="font-size:12px;margin:3px 0;"><b>' + c.country + '</b>: ' + c.activeUsers + ' active users · ' + c.messages + ' msgs</div>'
+                ).join('') || '<div style="font-size:12px;color:#aaa;">No country data yet</div>';
+                box.innerHTML += '<div style="margin-top:10px;border-top:1px solid #333;padding-top:8px;">' +
+                  '<div><b>Top Active Countries:</b>' + cBars + '</div>' +
+                  renderBarSeries('Daily / 7-Day Trend', (g.sevenDay && g.sevenDay.series) || []) +
+                  renderBarSeries('15-Day Trend', (g.fifteenDay && g.fifteenDay.series) || []) +
+                  renderBarSeries('Monthly (30-Day) Trend', (g.monthly && g.monthly.series) || []) +
+                  '</div>';
+              }
+            }).catch(() => {});
+          }
+          return res;
+        };
+      });
+    </script>
 </body>
 </html>
