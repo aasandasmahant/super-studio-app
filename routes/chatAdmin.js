@@ -143,4 +143,14 @@ router.get('/summary', (req, res) => {
   });
 });
 
+router.get('/reports', (req, res) => {
+  const state = typeof chatState !== 'undefined' && chatState ? chatState : { rooms: [], messages: [], mutedOrBannedUsers: [], reportedMessages: [] };
+  const reports = Array.isArray(state.reportedMessages) ? state.reportedMessages : [];
+  res.json({
+    ok: true,
+    reportsCount: reports.length,
+    reports
+  });
+});
+
 module.exports = router;
