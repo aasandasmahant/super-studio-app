@@ -128,4 +128,19 @@ router.get('/insights', (req, res) => {
   });
 });
 
+router.get('/summary', (req, res) => {
+  const state = typeof chatState !== 'undefined' && chatState ? chatState : { rooms: [], messages: [], mutedOrBannedUsers: [], reportedMessages: [] };
+  const rooms = Array.isArray(state.rooms) ? state.rooms : [];
+  const moderated = Array.isArray(state.mutedOrBannedUsers) ? state.mutedOrBannedUsers : [];
+  const reports = Array.isArray(state.reportedMessages) ? state.reportedMessages : [];
+  res.json({
+    ok: true,
+    roomsCount: rooms.length,
+    rooms,
+    mutedOrBannedCount: moderated.length,
+    mutedOrBannedUsers: moderated,
+    reportsCount: reports.length
+  });
+});
+
 module.exports = router;
