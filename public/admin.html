@@ -91,5 +91,37 @@
       });
     }
   </script>
+
+    <div class="row">
+      <button onclick="loadChatInsights()">Chat Insights (Graphs & Countries)</button>
+    </div>
+    <div id="chatInsightsBox" style="margin-top:10px;padding:10px;border:1px solid #333;border-radius:6px;display:none;"></div>
+    <script>
+      async function loadChatInsights() {
+        const keyInput = document.querySelector('input[type="password"], input[id*="key" i], input[name*="key" i]');
+        const key = keyInput ? keyInput.value.trim() : '';
+        const box = document.getElementById('chatInsightsBox');
+        box.style.display = 'block';
+        box.textContent = 'Loading chat insights...';
+        try {
+          const res = await fetch('/api/chat/insights', {
+            headers: key ? { 'x-admin-key': key } : {}
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            box.textContent = 'Error: ' + (data.error || res.status);
+            return;
+          }
+          const g = data.graphs || {};
+          const fmt = (p) => p ? (p.range + ': ' + p.totalMessages + ' msgs, ' + p.activeUsers + ' active users') : '-';
+          const countries = (data.topCountries || []).map(c => c.country + ' (' + c.activeUsers + ' users, ' + c.messages + ' msgs)').join(', ') || 'No country data yet';
+          box.innerHTML = '<div><b>Graphs Summary:</b><br>' +
+            [fmt(g.daily), fmt(g.sevenDay), fmt(g.fifteenDay), fmt(g.monthly)].join('<br>') +
+            '</div><div style="margin-top:8px;"><b>Top Countries:</b><br>' + countries + '</div>';
+        } catch (err) {
+          box.textContent = 'Request failed: ' + err.message;
+        }
+      }
+    </script>
 </body>
 </html>
