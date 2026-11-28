@@ -168,5 +168,29 @@
         };
       });
     </script>
+
+    <div class="row" style="margin-top:8px;">
+      <input id="unmodUserId" type="text" placeholder="Enter userId to unmute/unban" style="padding:6px;border-radius:4px;border:1px solid #444;background:#111;color:#fff;" />
+      <button onclick="unmoderateUser()">Unmute / Unban User</button>
+    </div>
+    <script>
+      async function unmoderateUser() {
+        const uid = (document.getElementById('unmodUserId')?.value || '').trim();
+        if (!uid) return alert('Please enter a userId');
+        const keyInput = document.querySelector('input[type="password"], input[id*="key" i], input[name*="key" i]');
+        const key = keyInput ? keyInput.value.trim() : '';
+        try {
+          const res = await fetch('/api/chat/moderate/' + encodeURIComponent(uid), {
+            method: 'DELETE',
+            headers: key ? { 'x-admin-key': key } : {}
+          });
+          const data = await res.json();
+          const out = document.getElementById('out') || document.querySelector('pre');
+          if (out) out.textContent = JSON.stringify(data, null, 2);
+        } catch (err) {
+          alert('Request failed: ' + err.message);
+        }
+      }
+    </script>
 </body>
 </html>
