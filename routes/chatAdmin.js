@@ -172,4 +172,35 @@ router.delete('/moderate/:userId', (req, res) => {
   res.json({ ok: true, removed, userId: targetId, mutedOrBannedCount: state.mutedOrBannedUsers.length });
 });
 
+router.post('/reports', (req, res) => {
+  const body = req.body || {};
+  const reason = String(body.reason || body.details || '').trim();
+  const targetUserId = String(body.targetUserId || body.userId || '').trim();
+  const messageId = String(body.messageId || '').trim();
+  if (!reason && !targetUserId && !messageId) {
+    return res.status(400).json({ ok: false, error: 'reason, targetUserId, or messageId is required' });
+  }
+  const state = typeof chatState !== 'undefined' && chatState ? chatState : null;
+  if (!state) {
+    return res.status(500).json({ ok: false, error: 'chatState not available' });
+  }
+  if (!Array.isArray(state.reportedMessages)) {
+    state.reportedMessages = [];
+  }
+  const report = {
+    id: 'rep_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+    reportedByUserId: String(body.reportedByUserId || body.reporterId || 'anonymous').trim(),
+    targetUserId: targetUserId || null,
+    messageId: messageId || null,
+    roomId: body.roomId ? String(body.roomId).trim() : null,
+    category: String(body.category || 'misconduct').trim(),
+    reason: reason || 'Inappropriate chat behavior reported',
+    messageText: body.messageText ? String(body.messageText).slice(0, 500) : null,
+    status: 'open',
+    createdAt: new Date().toISOString()
+  };
+  state.reportedMessages.unshift(report);
+  res.status(201).json({ ok: true, report, reportsCount: state.reportedMessages.length });
+});
+
 module.exports = router;
