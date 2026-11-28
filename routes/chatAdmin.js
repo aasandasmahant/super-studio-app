@@ -215,4 +215,16 @@ router.delete('/reports/:reportId', (req, res) => {
   res.json({ ok: true, removed: state.reportedMessages.length < before, reportId: rid, reportsCount: state.reportedMessages.length });
 });
 
+router.delete('/messages/:messageId', (req, res) => {
+  const mid = String(req.params.messageId || '').trim();
+  if (!mid) return res.status(400).json({ ok: false, error: 'messageId is required' });
+  const state = typeof chatState !== 'undefined' && chatState ? chatState : null;
+  if (!state || !Array.isArray(state.messages)) {
+    return res.json({ ok: true, removed: false, messageId: mid });
+  }
+  const before = state.messages.length;
+  state.messages = state.messages.filter((m) => String((m && (m.id || m.messageId)) || '') !== mid);
+  res.json({ ok: true, removed: state.messages.length < before, messageId: mid, messagesCount: state.messages.length });
+});
+
 module.exports = router;

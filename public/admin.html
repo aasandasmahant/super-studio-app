@@ -245,5 +245,29 @@
         };
       });
     </script>
+
+    <div class="row" style="margin-top:8px;">
+      <input id="delMsgId" type="text" placeholder="Enter messageId to delete" style="padding:6px;border-radius:4px;border:1px solid #444;background:#111;color:#fff;" />
+      <button onclick="deleteChatMessage()">Delete Message</button>
+    </div>
+    <script>
+      async function deleteChatMessage() {
+        const mid = (document.getElementById('delMsgId')?.value || '').trim();
+        if (!mid) return alert('Please enter a messageId');
+        const keyInput = document.querySelector('input[type="password"], input[id*="key" i], input[name*="key" i]');
+        const key = keyInput ? keyInput.value.trim() : '';
+        try {
+          const res = await fetch('/api/chat/messages/' + encodeURIComponent(mid), {
+            method: 'DELETE',
+            headers: key ? { 'x-admin-key': key } : {}
+          });
+          const data = await res.json();
+          const out = document.getElementById('out') || document.querySelector('pre');
+          if (out) out.textContent = JSON.stringify(data, null, 2);
+        } catch (err) {
+          alert('Request failed: ' + err.message);
+        }
+      }
+    </script>
 </body>
 </html>
