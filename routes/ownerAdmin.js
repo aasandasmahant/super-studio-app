@@ -1,88 +1,154 @@
 const express = require('express');
-const crypto = require('crypto');
-const { ownerState, recordActivity } = require('../models/OwnerAdmin');
-
 const router = express.Router();
 
-function getAdminKey() {
-  return (process.env.ADMIN_KEY || 'ChangeMe123').trim();
-}
-
-function safeEqual(a, b) {
-  const ba = Buffer.from(String(a || ''));
-  const bb = Buffer.from(String(b || ''));
-  if (ba.length === 0 || ba.length !== bb.length) return false;
-  return crypto.timingSafeEqual(ba, bb);
-}
-
-function requireOwnerAccess(req, res, next) {
-  const headerKey = String(req.headers['x-admin-key'] || '').trim();
-  const authHeader = String(req.headers.authorization || '').trim();
-  const bearerKey = authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : '';
-  const provided = headerKey || bearerKey;
-
-  if (!safeEqual(provided, getAdminKey())) {
-    recordActivity('OWNER_UNAUTHORIZED_BLOCKED', req.originalUrl || '/api/owner');
-    return res.status(401).json({ ok: false, error: 'Unauthorized: owner access denied' });
+function getOwnerState() {
+  if (typeof ownerState !== 'undefined' && ownerState && typeof ownerState === 'object') {
+    if (!Array.isArray(ownerState.admins)) ownerState.admins = [];
+    if (!Array.isArray(ownerState.users)) ownerState.users = [];
+    if (!ownerState.settings || typeof ownerState.settings !== 'object') {
+      ownerState.settings = {
+        language: 'hi',
+        maintenanceMode: false,
+        twoFactorRequired: false,
+        adsGlobalEnabled: true
+      };
+    }
+    return ownerState;
   }
-  return next();
+  return {
+    admins: [],
+    users: [],
+    settings: {
+      language: 'hi',
+      maintenanceMode: false,
+      twoFactorRequired: false,
+      adsGlobalEnabled: true
+    }
+  };
 }
 
-router.use(requireOwnerAccess);
+function getLinkedAdsList() {
+  if (typeof productState !== 'undefined' && productState && Array.isArray(productState.ads)) {
+    return productState.ads;
+  }
+  return [];
+}
 
-router.get('/overview', (req, res) => {
-  recordActivity('OWNER_OVERVIEW_VIEWED');
+router.get('/dashboard', (req, res) => {
+  const st = getOwnerState();
+  const ads = getLinkedAdsList();
+  const productsCount = (typeof productState !== 'undefined' && productState && Array.isArray(productState.products)) ? productState.products.length : 0;
+  const ticketsCount = (typeof supportState !== 'undefined' && supportState && Array.isArray(supportState.tickets)) ? supportState.tickets.length : 0;
+  const transactionsCount = (typeof paymentState !== 'undefined' && paymentState && Array.isArray(paymentState.transactions)) ? paymentState.transactions.length : 0;
+
   res.json({
     ok: true,
-    stage: 3,
-    profile: ownerState.profile,
-    globalSettings: ownerState.globalSettings,
-    permissions: ownerState.permissions
+    dashboard: {
+      usersCount: st.users.length,
+      adminsCount: st.admins.length,
+      productsCount,
+      adsCount: ads.length,
+      ticketsCount,
+      transactionsCount,
+      settings: st.settings
+    }
   });
 });
 
-router.patch('/settings', (req, res) => {
-  const { maintenanceMode, allowRegistrations, maxLoginAttempts } = req.body || {};
-  if (typeof maintenanceMode === 'boolean') {
-    ownerState.globalSettings.maintenanceMode = maintenanceMode;
-  }
-  if (typeof allowRegistrations === 'boolean') {
-    ownerState.globalSettings.allowRegistrations = allowRegistrations;
-  }
-  if (typeof maxLoginAttempts === 'number' && maxLoginAttempts >= 1 && maxLoginAttempts <= 20) {
-    ownerState.globalSettings.maxLoginAttempts = maxLoginAttempts;
-  }
-  recordActivity('OWNER_SETTINGS_UPDATED', JSON.stringify(ownerState.globalSettings));
-  res.json({ ok: true, globalSettings: ownerState.globalSettings });
-});
-
-router.patch('/permissions', (req, res) => {
-  const allowedKeys = ['manageAdmins', 'managePayments', 'manageAds', 'manageChat', 'manageUsers'];
-  for (const key of allowedKeys) {
-    if (typeof req.body?.[key] === 'boolean') {
-      ownerState.permissions[key] = req.body[key];
-    }
-  }
-  recordActivity('OWNER_PERMISSIONS_UPDATED', JSON.stringify(ownerState.permissions));
-  res.json({ ok: true, permissions: ownerState.permissions });
-});
-
-router.get('/logs', (req, res) => {
-  res.json({ ok: true, logs: ownerState.activityLogs.slice(0, 20) });
-});
-
-router.get('/modules', (req, res) => {
-  recordActivity('OWNER_MODULES_VIEWED');
-  const perms = ownerState.permissions || {};
+router.get('/users', (req, res) => {
+  const st = getOwnerState();
   res.json({
     ok: true,
-    modules: {
-      owner: { active: true, locked: true },
-      payments: { active: Boolean(perms.managePayments), locked: true },
-      ads: { active: Boolean(perms.manageAds), locked: true },
-      chat: { active: Boolean(perms.manageChat), locked: true },
-      users: { active: Boolean(perms.manageUsers), locked: true },
-      admins: { active: Boolean(perms.manageAdmins), locked: true }
+    usersCount: st.users.length,
+    adminsCount: st.admins.length,
+    users: st.users,
+    admins: st.admins
+  });
+});
+
+router.post('/admins', (req, res) => {
+  const body = req.body || {};
+  const name = String(body.name || '').trim();
+  const role = String(body.role || 'moderator').trim().toLowerCase();
+  if (!name) {
+    return res.status(400).json({ ok: false, error: 'admin name is required' });
+  }
+  const st = getOwnerState();
+  const entry = {
+    id: 'adm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+    name,
+    role,
+    active: body.active !== false,
+    createdAt: new Date().toISOString()
+  };
+  st.admins.unshift(entry);
+  res.status(201).json({ ok: true, admin: entry, adminsCount: st.admins.length });
+});
+
+router.get('/settings', (req, res) => {
+  const st = getOwnerState();
+  res.json({ ok: true, settings: st.settings });
+});
+
+router.patch('/settings', (req, res) => {
+  const body = req.body || {};
+  const st = getOwnerState();
+  if (typeof body.language === 'string' && body.language.trim()) {
+    st.settings.language = body.language.trim();
+  }
+  if (typeof body.maintenanceMode === 'boolean') {
+    st.settings.maintenanceMode = body.maintenanceMode;
+  }
+  if (typeof body.twoFactorRequired === 'boolean') {
+    st.settings.twoFactorRequired = body.twoFactorRequired;
+  }
+  if (typeof body.adsGlobalEnabled === 'boolean') {
+    st.settings.adsGlobalEnabled = body.adsGlobalEnabled;
+  }
+  st.settings.updatedAt = new Date().toISOString();
+  res.json({ ok: true, settings: st.settings });
+});
+
+router.get('/ads-control', (req, res) => {
+  const st = getOwnerState();
+  const ads = getLinkedAdsList();
+  res.json({
+    ok: true,
+    adsGlobalEnabled: st.settings.adsGlobalEnabled !== false,
+    count: ads.length,
+    ads
+  });
+});
+
+router.patch('/ads-control/:id', (req, res) => {
+  const id = String(req.params.id || '').trim();
+  const body = req.body || {};
+  const ads = getLinkedAdsList();
+  const target = ads.find((a) => a && String(a.id || '') === id);
+  if (!target) {
+    return res.status(404).json({ ok: false, error: 'ad not found' });
+  }
+  if (typeof body.enabled === 'boolean') {
+    target.enabled = body.enabled;
+  }
+  if (body.placement) {
+    target.placement = String(body.placement).trim();
+  }
+  target.controlledBy = 'owner_admin';
+  target.updatedAt = new Date().toISOString();
+  res.json({ ok: true, ad: target });
+});
+
+router.get('/backup', (req, res) => {
+  const st = getOwnerState();
+  res.json({
+    ok: true,
+    backup: {
+      exportedAt: new Date().toISOString(),
+      settings: st.settings,
+      adminsCount: st.admins.length,
+      usersCount: st.users.length,
+      adsCount: getLinkedAdsList().length
     }
   });
 });
