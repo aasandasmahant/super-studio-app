@@ -122,4 +122,53 @@ router.get('/audit-logs', (req, res) => {
   res.json({ ok: true, count: auditLogs.length, auditLogs });
 });
 
+router.post('/commissions', (req, res) => {
+  const body = req.body || {};
+  const userId = String(body.userId || '').trim();
+  const amount = Number(body.amount);
+  if (!userId || !Number.isFinite(amount) || amount <= 0) {
+    return res.status(400).json({ ok: false, error: 'valid userId and positive amount are required' });
+  }
+  const st = getPaymentState();
+  if (!Array.isArray(st.commissions)) {
+    st.commissions = [];
+  }
+  const entry = {
+    id: 'com_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+    userId,
+    amount,
+    source: String(body.source || 'affiliate').trim(),
+    referralCode: body.referralCode ? String(body.referralCode).trim() : null,
+    status: String(body.status || 'approved').trim(),
+    createdAt: new Date().toISOString()
+  };
+  st.commissions.unshift(entry);
+  logPaymentAudit(st, 'ADD_COMMISSION', { commissionId: entry.id, userId, amount });
+  res.status(201).json({ ok: true, commission: entry, commissionsCount: st.commissions.length });
+});
+
+router.post('/refunds', (req, res) => {
+  const body = req.body || {};
+  const transactionId = String(body.transactionId || body.userId || '').trim();
+  const amount = Number(body.amount);
+  if (!transactionId || !Number.isFinite(amount) || amount <= 0) {
+    return res.status(400).json({ ok: false, error: 'valid transactionId/userId and positive amount are required' });
+  }
+  const st = getPaymentState();
+  if (!Array.isArray(st.refunds)) {
+    st.refunds = [];
+  }
+  const refund = {
+    id: 'ref_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+    transactionId,
+    amount,
+    reason: String(body.reason || 'admin_refund').trim(),
+    status: String(body.status || 'processed').trim(),
+    createdAt: new Date().toISOString()
+  };
+  st.refunds.unshift(refund);
+  logPaymentAudit(st, 'ISSUE_REFUND', { refundId: refund.id, transactionId, amount });
+  res.status(201).json({ ok: true, refund, refundsCount: st.refunds.length });
+});
+
 module.exports = router;
