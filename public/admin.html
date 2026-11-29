@@ -118,6 +118,12 @@
       <button onclick="callApi('/api/owner/ads-control','GET')">Owner Ads Control</button>
       <button onclick="callApi('/api/owner/backup','GET')">Owner Backup</button>
       <button onclick="callApi('/api/auth/monitor','GET')">Auth & Login Monitor</button>
+      <button onclick="callApi('/api/chat/dashboard','GET')">Chat Dashboard</button>
+      <button onclick="callApi('/api/chat/reported','GET')">Chat Reported</button>
+      <button onclick="callApi('/api/chat/blocks','GET')">Chat Blocks</button>
+      <button onclick="callApi('/api/chat/rules','GET')">Chat Rules</button>
+      <button onclick="callApi('/api/chat/reports','GET')">Chat Reports</button>
+      <button onclick="callApi('/api/chat/logs','GET')">Chat Logs</button>
     </div>
     <div id="chatInsightsBox" style="margin-top:10px;padding:10px;border:1px solid #333;border-radius:6px;display:none;"></div>
     <script>
@@ -291,5 +297,56 @@
         }
       }
     </script>
+
+<div id="unified-role-box" style="margin:12px 0;padding:12px;border:1px solid #444;border-radius:8px;">
+  <div style="font-weight:bold;margin-bottom:8px;">Unified Login & Role View (Owner / Chat / Payment / Support / Product / User)</div>
+  <input id="loginEmail" type="email" placeholder="Email" style="padding:6px;margin:4px;" />
+  <input id="loginPassword" type="password" placeholder="Password" style="padding:6px;margin:4px;" />
+  <select id="loginRole" style="padding:6px;margin:4px;">
+    <option value="owner">Owner</option>
+    <option value="chat">Chat Admin</option>
+    <option value="payment">Payment Admin</option>
+    <option value="support">Support Admin</option>
+    <option value="product">Product Admin</option>
+    <option value="user">Normal User</option>
+  </select>
+  <button onclick="requestUnifiedOtp()">1. Request 1-Min OTP</button>
+  <input id="loginChallengeId" type="text" placeholder="Challenge ID" style="padding:6px;margin:4px;" />
+  <input id="loginOtp" type="text" placeholder="6-digit OTP" style="padding:6px;margin:4px;" />
+  <button onclick="verifyUnifiedOtp()">2. Verify OTP & Open Role</button>
+  <div id="roleBanner" style="margin-top:8px;font-size:14px;">Active Role: guest</div>
+</div>
+<script>
+async function requestUnifiedOtp() {
+  const email = document.getElementById('loginEmail').value;
+  const password = document.getElementById('loginPassword').value;
+  const role = document.getElementById('loginRole').value;
+  const res = await fetch('/api/auth/login/request-otp', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password, role, deviceInfo: navigator.userAgent })
+  });
+  const data = await res.json();
+  if (data.challengeId) document.getElementById('loginChallengeId').value = data.challengeId;
+  if (data.otpPreviewForDev) document.getElementById('loginOtp').value = data.otpPreviewForDev;
+  if (typeof renderOutput === 'function') renderOutput(data);
+  else console.log(data);
+}
+async function verifyUnifiedOtp() {
+  const challengeId = document.getElementById('loginChallengeId').value;
+  const otp = document.getElementById('loginOtp').value;
+  const res = await fetch('/api/auth/login/verify-otp', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ challengeId, otp })
+  });
+  const data = await res.json();
+  if (data.ok && data.role) {
+    document.getElementById('roleBanner').textContent = 'Active Role: ' + data.role + ' (' + (data.email || '') + ')';
+  }
+  if (typeof renderOutput === 'function') renderOutput(data);
+  else console.log(data);
+}
+</script>
 </body>
 </html>
