@@ -29,6 +29,8 @@ const crypto = require('crypto');
 const { URL } = require('url');
 
 const app = express();
+const path = require('path');
+app.use(express.static(path.join(__dirname, 'public')));
 const PORT = Number(process.env.PORT) || 3000;
 
 let parsedBaseUrl;
@@ -141,6 +143,118 @@ app.get('/api/product-engine/secrets-status', (req, res) => {
   res.json({ ok: true, secrets: status });
 });
 
+
+app.get('/api/bridge-status', (req, res) => res.json({ ok: true, frontend: 'public/index.html', admin: '/admin', mounted: true }));
+
+
+const fsStore = require("fs");
+const pathStore = require("path");
+const STORE_FILE = pathStore.join(__dirname, "data", "yaschat-store.json");
+const ADMIN_NAMES = new Set((process.env.ADMIN_USERS || "admin,aasandasmahant,aasan das mahant").split(",").map(s => s.trim().toLowerCase()).filter(Boolean));
+
+function readStore() {
+  try {
+    if (!fsStore.existsSync(STORE_FILE)) {
+      return { paypalEmail: "", stats: { sharedLinks: 0, linkClicks: 0, confirmedSales: 0, eligibleBalance: 0 }, purchases: [] };
+    }
+    return JSON.parse(fsStore.readFileSync(STORE_FILE, "utf8"));
+  } catch (_) {
+    return { paypalEmail: "", stats: { sharedLinks: 0, linkClicks: 0, confirmedSales: 0, eligibleBalance: 0 }, purchases: [] };
+  }
+}
+
+function writeStore(data) {
+  fsStore.mkdirSync(pathStore.dirname(STORE_FILE), { recursive: true });
+  fsStore.writeFileSync(STORE_FILE, JSON.stringify(data, null, 2), "utf8");
+}
+
+function recomputeBalance(store) {
+  const validSum = (store.purchases || [])
+    .filter(p => p.confirmed === true && p.refunded !== true)
+    .reduce((acc, p) => acc + Number(p.orderAmount || 0) * 0.30, 0);
+  store.stats.confirmedSales = (store.purchases || []).filter(p => p.confirmed === true && p.refunded !== true).length;
+  store.stats.eligibleBalance = Number(validSum.toFixed(2));
+}
+
+if (typeof app !== "undefined") {
+  app.use(express.json());
+
+  app.get("/api/session", (req, res) => {
+    const store = readStore();
+    res.json({
+      user: { name: "Guest User", role: "user", loggedIn: false },
+      paypalEmail: store.paypalEmail || "",
+      stats: store.stats
+    });
+  });
+
+  app.post("/api/login", (req, res) => {
+    const rawName = String((req.body && req.body.name) || "").trim();
+    if (!rawName) return res.status(400).json({ error: "Name required" });
+    const role = ADMIN_NAMES.has(rawName.toLowerCase()) ? "admin" : "user";
+    if (role === "admin") {
+      return res.json({ user: { name: rawName, role: "admin", loggedIn: true }, redirectTo: "/admin" });
+    }
+    return res.json({ user: { name: rawName, role: "user", loggedIn: true }, redirectTo: "/" });
+  });
+
+  app.post("/api/logout", (req, res) => {
+    res.json({ ok: true, user: { name: "Guest User", role: "user", loggedIn: false } });
+  });
+
+  app.post("/api/track", (req, res) => {
+    const store = readStore();
+    const type = (req.body && req.body.type) || "";
+    if (type === "share") store.stats.sharedLinks = (store.stats.sharedLinks || 0) + 1;
+    if (type === "click") store.stats.linkClicks = (store.stats.linkClicks || 0) + 1;
+    recomputeBalance(store);
+    writeStore(store);
+    res.json({ ok: true, stats: store.stats });
+  });
+
+  app.post("/api/purchase-confirm", (req, res) => {
+    const store = readStore();
+    const { orderId, orderAmount, confirmed, refunded } = req.body || {};
+    const amt = Number(orderAmount);
+    if (!orderId || Number.isNaN(amt) || amt <= 0) {
+      return res.status(400).json({ error: "Valid orderId and orderAmount required" });
+    }
+    store.purchases = store.purchases || [];
+    const idx = store.purchases.findIndex(x => x.orderId === orderId);
+    const record = {
+      orderId,
+      orderAmount: amt,
+      confirmed: confirmed === true,
+      refunded: refunded === true,
+      commission30: (confirmed === true && refunded !== true) ? Number((amt * 0.30).toFixed(2)) : 0,
+      updatedAt: new Date().toISOString()
+    };
+    if (idx >= 0) store.purchases[idx] = record;
+    else store.purchases.push(record);
+    recomputeBalance(store);
+    writeStore(store);
+    res.json({ ok: true, record, stats: store.stats });
+  });
+
+  app.post("/api/paypal", (req, res) => {
+    const store = readStore();
+    const email = String((req.body && req.body.paypalEmail) || "").trim();
+    if (!email || !email.includes("@")) return res.status(400).json({ error: "Valid PayPal email required" });
+    store.paypalEmail = email;
+    writeStore(store);
+    res.json({ ok: true, paypalEmail: store.paypalEmail });
+  });
+
+  app.get("/admin", (req, res) => {
+    const store = readStore();
+    res.status(200).send(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>YasChat Admin</title></head><body style="background:#0f0f11;color:#f4f4f5;font-family:sans-serif;padding:20px;">
+      <h2>YasChat Admin Panel</h2>
+      <p>Confirmed Non-Refunded Sales (30%): <strong>${store.stats.confirmedSales}</strong> | Eligible Balance: <strong>$${Number(store.stats.eligibleBalance || 0).toFixed(2)}</strong></p>
+      <p>PayPal Payout Email: <strong>${store.paypalEmail || "Not Set"}</strong></p>
+      <p><a href="/" style="color:#34d399;">← Back to Home</a></p>
+    </body></html>`);
+  });
+}
 
 app.listen(PORT, '127.0.0.1', () => {
   console.log(`Stage 1 server running at ${parsedBaseUrl.origin}`);

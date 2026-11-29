@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Super Studio Owner Admin</title>
+<style>
+  body{margin:0;font-family:system-ui,sans-serif;background:#0b1117;color:#e6edf3;padding:14px}
+  .card{max-width:720px;margin:0 auto 14px;background:#131c26;border:1px solid #263445;border-radius:10px;padding:14px}
+  h1,h2{margin:0 0 8px}
+  h1{font-size:20px}
+  h2{font-size:16px;color:#79c0ff}
+  p{margin:0 0 10px;color:#9fb0c2;font-size:13px}
+  input,select,button{width:100%;box-sizing:border-box;padding:10px;margin-top:7px;border-radius:8px;border:1px solid #304154;background:#0b1117;color:#e6edf3;font-size:14px}
+  button{background:#1f6feb;border:none;font-weight:600;cursor:pointer}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .chk{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px}
+  .chk input{width:auto;margin:0}
+  pre{background:#090d12;padding:12px;border-radius:8px;overflow:auto;font-size:12px;border:1px solid #1e2a38;max-height:320px}
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Super Studio Owner Admin Panel</h1>
+    <p>बिना वैध ADMIN_KEY के Owner डेटा और सेटिंग्स तक कोई बाहरी पहुँच नहीं है।</p>
+    <input id="adminKey" type="password" placeholder="ADMIN_KEY डालें" />
+    <div class="row">
+      <button onclick="callApi('/admin-panel/status','GET')">Panel Status</button>
+      <button onclick="callApi('/admin/meta','GET')">Admin Meta</button>
+    </div>
+    <div class="row">
+      <button onclick="callApi('/api/owner/overview','GET')">Owner Overview</button>
+      <button onclick="callApi('/api/owner/logs','GET')">Owner Logs</button>
+    </div>
+    <div class="row">
+      <button onclick="callApi('/api/owner/modules','GET')">Modules Status</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Global Settings (/api/owner/settings)</h2>
+    <label class="chk"><input type="checkbox" id="maintenanceMode" /> Maintenance Mode</label>
+    <label class="chk"><input type="checkbox" id="allowRegistrations" checked /> Allow Registrations</label>
+    <input id="maxLoginAttempts" type="number" min="1" max="20" value="5" placeholder="Max Login Attempts (1-20)" />
+    <button onclick="saveSettings()">Settings Save करें</button>
+  </div>
+
+  <div class="card">
+    <h2>Owner Permissions (/api/owner/permissions)</h2>
+    <div class="row">
+      <label class="chk"><input type="checkbox" id="manageAdmins" checked /> manageAdmins</label>
+      <label class="chk"><input type="checkbox" id="managePayments" checked /> managePayments</label>
+      <label class="chk"><input type="checkbox" id="manageAds" checked /> manageAds</label>
+      <label class="chk"><input type="checkbox" id="manageChat" checked /> manageChat</label>
+      <label class="chk"><input type="checkbox" id="manageUsers" checked /> manageUsers</label>
+    </div>
+    <button onclick="savePermissions()">Permissions Save करें</button>
+  </div>
+
+  <div class="card">
+    <h2>Live Output</h2>
+    <pre id="out">तैयार है।</pre>
+  </div>
+
+  <script>
+    function getKey(){ return document.getElementById('adminKey').value.trim(); }
+    function showOut(data){ document.getElementById('out').textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2); }
+    async function callApi(url, method='GET', body=null){
+      showOut('Loading...');
+      try{
+        const opts = { method, headers: { 'x-admin-key': getKey() } };
+        if(body){ opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+        const res = await fetch(url, opts);
+        showOut(await res.json());
+      }catch(e){ showOut(String(e)); }
+    }
+    function saveSettings(){
+      callApi('/api/owner/settings', 'PATCH', {
+        maintenanceMode: document.getElementById('maintenanceMode').checked,
+        allowRegistrations: document.getElementById('allowRegistrations').checked,
+        maxLoginAttempts: Number(document.getElementById('maxLoginAttempts').value)
+      });
+    }
+    function savePermissions(){
+      callApi('/api/owner/permissions', 'PATCH', {
+        manageAdmins: document.getElementById('manageAdmins').checked,
+        managePayments: document.getElementById('managePayments').checked,
+        manageAds: document.getElementById('manageAds').checked,
+        manageChat: document.getElementById('manageChat').checked,
+        manageUsers: document.getElementById('manageUsers').checked
+      });
+    }
+  </script>
+
+    <div class="row">
+      <button onclick="loadChatInsights()">Chat Insights (Graphs & Countries)</button>
+      <button onclick="callApi('/api/chat/summary','GET')">Chat Summary</button>
+      <button onclick="callApi('/api/chat/reports','GET')">Chat Reports</button>
+      <button onclick="callApi('/api/payments/transactions','GET')">Payment Transactions</button>
+      <button onclick="callApi('/api/payments/reports','GET')">Payment Reports</button>
+      <button onclick="callApi('/api/payments/summary','GET')">Payment Summary</button>
+      <button onclick="callApi('/api/payments/payouts','GET')">Payment Payouts</button>
+      <button onclick="callApi('/api/payments/commissions','GET')">Payment Commissions</button>
+      <button onclick="callApi('/api/payments/refunds','GET')">Payment Refunds</button>
+      <button onclick="callApi('/api/payments/audit-logs','GET')">Payment Audit Logs</button>
+      <button onclick="callApi('/api/products/summary','GET')">Product Summary</button>
+      <button onclick="callApi('/api/products/products','GET')">Products List</button>
+      <button onclick="callApi('/api/products/products?trending=true','GET')">Trending Products</button>
+      <button onclick="callApi('/api/products/reports','GET')">Product Reports</button>
+      <button onclick="callApi('/api/products/ads','GET')">Product Ads</button>
+      <button onclick="callApi('/api/support/summary','GET')">Support Summary</button>
+      <button onclick="callApi('/api/support/tickets','GET')">Support Tickets</button>
+      <button onclick="callApi('/api/support/feedback','GET')">Support Feedback</button>
+      <button onclick="callApi('/api/support/reports','GET')">Support Reports</button>
+      <button onclick="callApi('/api/owner/dashboard','GET')">Owner Dashboard</button>
+      <button onclick="callApi('/api/owner/users','GET')">Owner Users & Admins</button>
+      <button onclick="callApi('/api/owner/settings','GET')">Owner Settings</button>
+      <button onclick="callApi('/api/owner/ads-control','GET')">Owner Ads Control</button>
+      <button onclick="callApi('/api/owner/backup','GET')">Owner Backup</button>
+      <button onclick="callApi('/api/auth/monitor','GET')">Auth & Login Monitor</button>
+      <button onclick="callApi('/api/chat/dashboard','GET')">Chat Dashboard</button>
+      <button onclick="callApi('/api/chat/reported','GET')">Chat Reported</button>
+      <button onclick="callApi('/api/chat/blocks','GET')">Chat Blocks</button>
+      <button onclick="callApi('/api/chat/rules','GET')">Chat Rules</button>
+      <button onclick="callApi('/api/chat/reports','GET')">Chat Reports</button>
+      <button onclick="callApi('/api/chat/logs','GET')">Chat Logs</button>
+      <button onclick="callApi('/api/product-engine/status','GET')">Affiliate & Fallback Status</button>
+      <button onclick="callApi('/api/product-engine/affiliate-apis','GET')">Affiliate APIs Pool</button>
+    </div>
+    <div id="chatInsightsBox" style="margin-top:10px;padding:10px;border:1px solid #333;border-radius:6px;display:none;"></div>
+    <script>
+      async function loadChatInsights() {
+        const keyInput = document.querySelector('input[type="password"], input[id*="key" i], input[name*="key" i]');
+        const key = keyInput ? keyInput.value.trim() : '';
+        const box = document.getElementById('chatInsightsBox');
+        box.style.display = 'block';
+        box.textContent = 'Loading chat insights...';
+        try {
+          const res = await fetch('/api/chat/insights', {
+            headers: key ? { 'x-admin-key': key } : {}
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            box.textContent = 'Error: ' + (data.error || res.status);
+            return;
+          }
+          const g = data.graphs || {};
+          const fmt = (p) => p ? (p.range + ': ' + p.totalMessages + ' msgs, ' + p.activeUsers + ' active users') : '-';
+          const countries = (data.topCountries || []).map(c => c.country + ' (' + c.activeUsers + ' users, ' + c.messages + ' msgs)').join(', ') || 'No country data yet';
+          box.innerHTML = '<div><b>Graphs Summary:</b><br>' +
+            [fmt(g.daily), fmt(g.sevenDay), fmt(g.fifteenDay), fmt(g.monthly)].join('<br>') +
+            '</div><div style="margin-top:8px;"><b>Top Countries:</b><br>' + countries + '</div>';
+        } catch (err) {
+          box.textContent = 'Request failed: ' + err.message;
+        }
+      }
+    </script>
+
+    <script>
+      function renderBarSeries(title, series) {
+        const list = Array.isArray(series) ? series.slice(-10) : [];
+        const maxVal = Math.max(1, ...list.map(x => Number(x.messages || 0)));
+        const rows = list.map(x => {
+          const msgs = Number(x.messages || 0);
+          const users = Number(x.activeUsers || 0);
+          const pct = Math.max(4, Math.round((msgs / maxVal) * 100));
+          return '<div style="margin:4px 0;font-size:12px;">' +
+            '<div style="display:flex;justify-content:space-between;"><span>' + (x.date || '') + '</span><span>' + msgs + ' msgs · ' + users + ' users</span></div>' +
+            '<div style="background:#222;height:7px;border-radius:4px;overflow:hidden;margin-top:2px;"><div style="width:' + pct + '%;background:#22c55e;height:100%;"></div></div>' +
+            '</div>';
+        }).join('');
+        return '<div style="margin-top:10px;"><b>' + title + ' (latest bars)</b>' + (rows || '<div style="font-size:12px;color:#aaa;">No data yet</div>') + '</div>';
+      }
+      const prevLoadChatInsights = typeof loadChatInsights === 'function' ? loadChatInsights : null;
+      window.addEventListener('DOMContentLoaded', () => {
+        const box = document.getElementById('chatInsightsBox');
+        const origFetch = window.fetch.bind(window);
+        window.fetch = async (url, opts) => {
+          const res = await origFetch(url, opts);
+          if (String(url).includes('/api/chat/insights') && box) {
+            const clone = res.clone();
+            clone.json().then(d => {
+              if (d && d.ok && d.graphs) {
+                const g = d.graphs;
+                const cBars = (d.topCountries || []).slice(0, 6).map(c =>
+                  '<div style="font-size:12px;margin:3px 0;"><b>' + c.country + '</b>: ' + c.activeUsers + ' active users · ' + c.messages + ' msgs</div>'
+                ).join('') || '<div style="font-size:12px;color:#aaa;">No country data yet</div>';
+                box.innerHTML += '<div style="margin-top:10px;border-top:1px solid #333;padding-top:8px;">' +
+                  '<div><b>Top Active Countries:</b>' + cBars + '</div>' +
+                  renderBarSeries('Daily / 7-Day Trend', (g.sevenDay && g.sevenDay.series) || []) +
+                  renderBarSeries('15-Day Trend', (g.fifteenDay && g.fifteenDay.series) || []) +
+                  renderBarSeries('Monthly (30-Day) Trend', (g.monthly && g.monthly.series) || []) +
+                  '</div>';
+              }
+            }).catch(() => {});
+          }
+          return res;
+        };
+      });
+    </script>
+
+    <div class="row" style="margin-top:8px;">
+      <input id="unmodUserId" type="text" placeholder="Enter userId to unmute/unban" style="padding:6px;border-radius:4px;border:1px solid #444;background:#111;color:#fff;" />
+      <button onclick="unmoderateUser()">Unmute / Unban User</button>
+    </div>
+    <script>
+      async function unmoderateUser() {
+        const uid = (document.getElementById('unmodUserId')?.value || '').trim();
+        if (!uid) return alert('Please enter a userId');
+        const keyInput = document.querySelector('input[type="password"], input[id*="key" i], input[name*="key" i]');
+        const key = keyInput ? keyInput.value.trim() : '';
+        try {
+          const res = await fetch('/api/chat/moderate/' + encodeURIComponent(uid), {
+            method: 'DELETE',
+            headers: key ? { 'x-admin-key': key } : {}
+          });
+          const data = await res.json();
+          const out = document.getElementById('out') || document.querySelector('pre');
+          if (out) out.textContent = JSON.stringify(data, null, 2);
+        } catch (err) {
+          alert('Request failed: ' + err.message);
+        }
+      }
+    </script>
+
+    <div id="chatReportsView" style="margin-top:10px;padding:10px;border:1px solid #333;border-radius:6px;display:none;"></div>
+    <div class="row" style="margin-top:8px;">
+      <input id="clearReportId" type="text" placeholder="Enter reportId to clear" style="padding:6px;border-radius:4px;border:1px solid #444;background:#111;color:#fff;" />
+      <button onclick="clearChatReport()">Clear Report</button>
+    </div>
+    <script>
+      async function clearChatReport() {
+        const rid = (document.getElementById('clearReportId')?.value || '').trim();
+        if (!rid) return alert('Please enter a reportId');
+        const keyInput = document.querySelector('input[type="password"], input[id*="key" i], input[name*="key" i]');
+        const key = keyInput ? keyInput.value.trim() : '';
+        try {
+          const res = await fetch('/api/chat/reports/' + encodeURIComponent(rid), {
+            method: 'DELETE',
+            headers: key ? { 'x-admin-key': key } : {}
+          });
+          const data = await res.json();
+          const out = document.getElementById('out') || document.querySelector('pre');
+          if (out) out.textContent = JSON.stringify(data, null, 2);
+        } catch (err) {
+          alert('Request failed: ' + err.message);
+        }
+      }
+      window.addEventListener('DOMContentLoaded', () => {
+        const view = document.getElementById('chatReportsView');
+        const origFetch = window.fetch.bind(window);
+        window.fetch = async (url, opts) => {
+          const res = await origFetch(url, opts);
+          if (String(url).includes('/api/chat/reports') && (!opts || !opts.method || opts.method.toUpperCase() === 'GET') && view) {
+            res.clone().json().then(d => {
+              if (d && d.ok && Array.isArray(d.reports)) {
+                view.style.display = 'block';
+                if (!d.reports.length) {
+                  view.innerHTML = '<div style="font-size:12px;color:#aaa;">No misconduct reports right now.</div>';
+                  return;
+                }
+                view.innerHTML = '<b>Reported Chat Misconduct (' + d.reports.length + '):</b>' + d.reports.map(r =>
+                  '<div style="margin-top:8px;padding:8px;background:#141414;border:1px solid #2b2b2b;border-radius:4px;font-size:12px;">' +
+                  '<div><b>ID:</b> ' + (r.id || '') + ' · <b>Category:</b> ' + (r.category || 'misconduct') + '</div>' +
+                  '<div><b>By:</b> ' + (r.reportedByUserId || '-') + ' → <b>Target User:</b> ' + (r.targetUserId || '-') + '</div>' +
+                  '<div><b>Reason:</b> ' + (r.reason || '-') + '</div>' +
+                  (r.messageText ? '<div><b>Message:</b> ' + r.messageText + '</div>' : '') +
+                  '<div style="color:#888;"><b>Time:</b> ' + (r.createdAt || '') + '</div>' +
+                  '</div>'
+                ).join('');
+              }
+            }).catch(() => {});
+          }
+          return res;
+        };
+      });
+    </script>
+
+    <div class="row" style="margin-top:8px;">
+      <input id="delMsgId" type="text" placeholder="Enter messageId to delete" style="padding:6px;border-radius:4px;border:1px solid #444;background:#111;color:#fff;" />
+      <button onclick="deleteChatMessage()">Delete Message</button>
+    </div>
+    <script>
+      async function deleteChatMessage() {
+        const mid = (document.getElementById('delMsgId')?.value || '').trim();
+        if (!mid) return alert('Please enter a messageId');
+        const keyInput = document.querySelector('input[type="password"], input[id*="key" i], input[name*="key" i]');
+        const key = keyInput ? keyInput.value.trim() : '';
+        try {
+          const res = await fetch('/api/chat/messages/' + encodeURIComponent(mid), {
+            method: 'DELETE',
+            headers: key ? { 'x-admin-key': key } : {}
+          });
+          const data = await res.json();
+          const out = document.getElementById('out') || document.querySelector('pre');
+          if (out) out.textContent = JSON.stringify(data, null, 2);
+        } catch (err) {
+          alert('Request failed: ' + err.message);
+        }
+      }
+    </script>
+
+<div id="unified-role-box" style="margin:12px 0;padding:12px;border:1px solid #444;border-radius:8px;">
+  <div style="font-weight:bold;margin-bottom:8px;">Unified Login & Role View (Owner / Chat / Payment / Support / Product / User)</div>
+  <input id="loginEmail" type="email" placeholder="Email" style="padding:6px;margin:4px;" />
+  <input id="loginPassword" type="password" placeholder="Password" style="padding:6px;margin:4px;" />
+  <select id="loginRole" style="padding:6px;margin:4px;">
+    <option value="owner">Owner</option>
+    <option value="chat">Chat Admin</option>
+    <option value="payment">Payment Admin</option>
+    <option value="support">Support Admin</option>
+    <option value="product">Product Admin</option>
+    <option value="user">Normal User</option>
+  </select>
+  <button onclick="requestUnifiedOtp()">1. Request 1-Min OTP</button>
+  <input id="loginChallengeId" type="text" placeholder="Challenge ID" style="padding:6px;margin:4px;" />
+  <input id="loginOtp" type="text" placeholder="6-digit OTP" style="padding:6px;margin:4px;" />
+  <button onclick="verifyUnifiedOtp()">2. Verify OTP & Open Role</button>
+  <div id="roleBanner" style="margin-top:8px;font-size:14px;">Active Role: guest</div>
+</div>
+<script>
+async function requestUnifiedOtp() {
+  const email = document.getElementById('loginEmail').value;
+  const password = document.getElementById('loginPassword').value;
+  const role = document.getElementById('loginRole').value;
+  const res = await fetch('/api/auth/login/request-otp', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password, role, deviceInfo: navigator.userAgent })
+  });
+  const data = await res.json();
+  if (data.challengeId) document.getElementById('loginChallengeId').value = data.challengeId;
+  if (data.otpPreviewForDev) document.getElementById('loginOtp').value = data.otpPreviewForDev;
+  if (typeof renderOutput === 'function') renderOutput(data);
+  else console.log(data);
+}
+async function verifyUnifiedOtp() {
+  const challengeId = document.getElementById('loginChallengeId').value;
+  const otp = document.getElementById('loginOtp').value;
+  const res = await fetch('/api/auth/login/verify-otp', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ challengeId, otp })
+  });
+  const data = await res.json();
+  if (data.ok && data.role) {
+    document.getElementById('roleBanner').textContent = 'Active Role: ' + data.role + ' (' + (data.email || '') + ')';
+  }
+  if (typeof renderOutput === 'function') renderOutput(data);
+  else console.log(data);
+}
+</script>
+</body>
+</html>

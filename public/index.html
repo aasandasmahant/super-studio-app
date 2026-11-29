@@ -3,275 +3,675 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Super Studio — Discovery, Reviews & 30% Affiliate Hub</title>
+  <title>YasChat</title>
   <style>
-    :root {
-      --bg: #0b0f17;
-      --card: #131b2b;
-      --border: #24314a;
-      --text: #eef3fc;
-      --muted: #9fb0cc;
-      --accent: #38bdf8;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.45;
-    }
-    header {
-      padding: 14px 16px;
-      border-bottom: 1px solid var(--border);
-      background: #0e1420;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; }
-    .container { max-width: 980px; margin: 0 auto; padding: 14px 16px 40px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-    }
-    h2 { margin: 0 0 8px; font-size: 16px; }
-    input, select, button {
-      background: #0b101b;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 14px;
-    }
-    button { cursor: pointer; background: #16263d; }
-    button.primary { background: #0284c7; border-color: #0284c7; color: #fff; }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-    .muted { color: var(--muted); font-size: 13px; }
-    .pill {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 12px;
-      background: #1a2942;
-      color: var(--accent);
-    }
-    pre {
-      background: #080c14;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px;
-      font-size: 12px;
-      overflow-x: auto;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-    .hidden { display: none; }
+    :root { --bg:#0f0f11; --card:#18181b; --card2:#222226; --text:#f4f4f5; --muted:#a1a1aa; --line:#27272a; --accent:#ff2b55; --ok:#10b981; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,sans-serif; padding-bottom:76px; }
+    .topbar { position:sticky; top:0; z-index:30; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; background:rgba(15,15,17,0.96); border-bottom:1px solid var(--line); }
+    .top-left { display:flex; align-items:center; gap:10px; }
+    .icon-btn { background:none; border:none; color:var(--text); font-size:20px; cursor:pointer; padding:6px; border-radius:8px; }
+    .icon-btn:hover { background:var(--card2); }
+    .brand { display:flex; align-items:center; gap:8px; font-weight:700; font-size:18px; }
+    .logo-box { display:inline-flex; align-items:center; justify-content:center; width:30px; height:24px; border-radius:7px; background:var(--accent); color:#fff; font-size:13px; font-weight:800; }
+    .top-right { display:flex; align-items:center; gap:4px; position:relative; }
+    .search-wrap { display:none; padding:8px 12px; background:var(--card); border-bottom:1px solid var(--line); }
+    .search-wrap.open { display:block; }
+    .search-input { width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--text); font-size:14px; }
+    .dropdown { display:none; position:absolute; right:0; top:42px; min-width:190px; background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:6px; z-index:50; box-shadow:0 10px 25px rgba(0,0,0,0.45); }
+    .dropdown.open { display:block; }
+    .dropdown button { width:100%; text-align:left; background:none; border:none; color:var(--text); padding:9px 12px; border-radius:8px; font-size:13px; cursor:pointer; }
+    .dropdown button:hover, .dropdown button.active { background:#2f2f36; color:#fff; }
+    .chips { display:flex; gap:8px; overflow-x:auto; padding:10px 12px; border-bottom:1px solid var(--line); background:var(--bg); scrollbar-width:none; }
+    .chips::-webkit-scrollbar { display:none; }
+    .chip { white-space:nowrap; padding:7px 13px; border-radius:999px; border:1px solid var(--line); background:var(--card); color:var(--text); font-size:13px; cursor:pointer; }
+    .chip.active { background:#fff; color:#111; border-color:#fff; font-weight:600; }
+    .sub-bar { display:none; gap:8px; padding:8px 12px; background:var(--card); border-bottom:1px solid var(--line); overflow-x:auto; }
+    .sub-bar.open { display:flex; }
+    .container { max-width:680px; margin:0 auto; padding:12px; display:flex; flex-direction:column; gap:14px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+    .media-box { position:relative; background:#111; }
+    .media-box img { width:100%; height:220px; object-fit:cover; display:block; cursor:pointer; }
+    .badge { position:absolute; top:10px; left:10px; background:rgba(0,0,0,0.72); color:#fff; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; }
+    .card-body { padding:13px; display:flex; flex-direction:column; gap:9px; }
+    .title { font-size:17px; font-weight:700; cursor:pointer; }
+    .meta-row { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:13px; }
+    .company-link { color:#fbbf24; text-decoration:none; font-weight:600; }
+    .price { color:#34d399; font-weight:700; font-size:15px; }
+    .desc { color:var(--muted); font-size:13px; line-height:1.45; }
+    .procon { background:var(--card2); border-radius:10px; padding:9px 11px; font-size:12px; color:#d4d4d8; line-height:1.45; }
+    .actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding-top:4px; }
+    .btn { border:1px solid var(--line); background:var(--card2); color:var(--text); padding:8px 12px; border-radius:9px; font-size:13px; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
+    .btn-primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+    .btn-ok { background:var(--ok); border-color:var(--ok); color:#06281e; font-weight:700; }
+    .sponsored { border:1px dashed #52525b; background:#141418; }
+    .s-tag { display:inline-block; font-size:11px; color:#fbbf24; border:1px solid #78350f; background:rgba(120,53,15,0.25); padding:2px 8px; border-radius:6px; margin-bottom:6px; }
+    .drawer-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:60; }
+    .drawer-backdrop.open { display:flex; }
+    .drawer { width:280px; max-width:85vw; height:100%; background:var(--card); border-right:1px solid var(--line); padding:16px; display:flex; flex-direction:column; gap:6px; overflow-y:auto; }
+    .drawer h3 { font-size:16px; margin-bottom:8px; }
+    .drawer button { width:100%; text-align:left; background:none; border:none; color:var(--text); padding:10px 12px; border-radius:10px; font-size:14px; cursor:pointer; }
+    .drawer button:hover { background:var(--card2); }
+    .drawer .sep { height:1px; background:var(--line); margin:8px 0; }
+    .stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .stat-box { background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:12px; }
+    .stat-box .lbl { font-size:12px; color:var(--muted); }
+    .stat-box .val { font-size:20px; font-weight:700; margin-top:4px; color:#34d399; }
+    .input { width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--text); font-size:14px; }
+    .row-flex { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    .modal-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.72); z-index:70; align-items:center; justify-content:center; padding:14px; }
+    .modal-backdrop.open { display:flex; }
+    .modal-box { width:100%; max-width:520px; max-height:85vh; overflow-y:auto; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; display:flex; flex-direction:column; gap:12px; }
+    .bottom-nav { position:fixed; bottom:0; left:0; right:0; z-index:40; display:grid; grid-template-columns:repeat(4,1fr); background:rgba(15,15,17,0.97); border-top:1px solid var(--line); padding:6px 4px; }
+    .nav-item { background:none; border:none; color:var(--muted); display:flex; flex-direction:column; align-items:center; gap:3px; padding:5px 2px; font-size:11px; cursor:pointer; }
+    .nav-item span.ic { font-size:18px; }
+    .nav-item.active { color:#fff; font-weight:700; }
+    .note-warn { font-size:12px; color:#fcd34d; background:rgba(120,53,15,0.22); border:1px solid #92400e; padding:9px 11px; border-radius:10px; line-height:1.45; }
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M3 14C7 7 15 6 21 10C17 12 15 15 16 19C11 18 7 17 3 14Z" stroke="#38bdf8" stroke-width="2" stroke-linejoin="round"/>
-        <circle cx="16.5" cy="9.5" r="1.3" fill="#38bdf8"/>
-      </svg>
-      <span>Super Studio Hub</span>
+  <header class="topbar">
+    <div class="top-left">
+      <button class="icon-btn" id="menuBtn" aria-label="Menu">☰</button>
+      <div class="brand"><span class="logo-box">Y</span><span>YasChat</span></div>
     </div>
-    <div class="row" style="margin:0;">
-      <select id="langSelect" aria-label="Language Selector"></select>
-      <button id="openAdminBtn" type="button">Admin Login</button>
+    <div class="top-right">
+      <button class="icon-btn" id="searchToggle" aria-label="Search">🔍</button>
+      <button class="icon-btn" id="priceMenuBtn" aria-label="Price Filter">⋮</button>
+      <div class="dropdown" id="priceDropdown">
+        <button data-price="all" class="active">All Prices</button>
+        <button data-price="low">Low Price</button>
+        <button data-price="medium">Medium Price</button>
+        <button data-price="high">High Price</button>
+      </div>
     </div>
   </header>
 
-  <main class="container">
-    <div id="adBannerBox" class="card" style="margin-bottom:12px;">
-      <span class="pill">Ad Slot</span>
-      <span id="adConfigText" class="muted">Loading ad configuration...</span>
-      <button id="adClickBtn" type="button" style="margin-left:8px;">Log Ad Impression</button>
-    </div>
+  <div class="search-wrap" id="searchWrap">
+    <input class="search-input" id="searchInput" type="search" placeholder="Product, Health/Ayurveda, company ya category khojein..." />
+  </div>
 
-    <section class="card" style="margin-bottom:12px;">
-      <h2>1. Product Discovery & 30% Affiliate Tracking</h2>
-      <div class="row">
-        <input id="searchInput" type="text" placeholder="Search product / category..." style="flex:1; min-width:160px;" />
-        <select id="bandSelect">
-          <option value="">All Price Bands</option>
-          <option value="low">Low</option>
-          <option value="medium">Medium</option>
-          <option value="high">High</option>
-        </select>
-        <button id="loadCatalogBtn" class="primary" type="button">Load Catalog</button>
-      </div>
-      <div id="catalogList" class="grid"></div>
-      <pre id="affiliateOutput">Affiliate click response will appear here...</pre>
-    </section>
+  <div class="chips" id="categoryChips"></div>
+  <div class="sub-bar" id="trendingSubBar">
+    <button class="chip active" data-tf="all">All Time Trending</button>
+    <button class="chip" data-tf="month">Is Mahine Trending</button>
+    <button class="chip" data-tf="week">Is Hafte Trending</button>
+  </div>
 
-    <div class="grid">
-      <section class="card">
-        <h2>2. Community Report</h2>
-        <div class="row">
-          <input id="reportTargetId" type="text" placeholder="Target ID (e.g. msg_1)" style="flex:1;" />
-          <input id="reportReason" type="text" placeholder="Reason..." style="flex:1;" />
-          <button id="sendReportBtn" type="button">Submit Report</button>
-        </div>
-        <pre id="reportOutput">No reports submitted yet.</pre>
-      </section>
+  <main class="container" id="mainView"></main>
 
-      <section class="card">
-        <h2>3. Calls & System Status</h2>
-        <div class="row">
-          <button id="checkCallsBtn" type="button">Calls Config</button>
-          <button id="checkSmokeBtn" type="button">Smoke Check</button>
-        </div>
-        <pre id="systemOutput">Ready for status check...</pre>
-      </section>
-    </div>
+  <div class="drawer-backdrop" id="drawerBackdrop">
+    <aside class="drawer" id="drawer">
+      <h3>YasChat Menu</h3>
+      <button data-nav="home">🏠 Home Feed</button>
+      <button data-cat="Health & Ayurveda">🌿 Health & Ayurveda / Jadi-Buti</button>
+      <button data-price="low">💵 Low Price Products</button>
+      <button data-price="medium">💵 Medium Price Products</button>
+      <button data-price="high">💵 High Price Products</button>
+      <button data-nav="chat">💬 Chat / Ask</button>
+      <button data-nav="bookmark">🔖 Saved Bookmarks</button>
+      <button data-nav="profile">👤 Profile & PayPal (30%)</button>
+      <div class="sep"></div>
+      <button data-info="privacy">🔒 Privacy Policy</button>
+      <button data-info="terms">📄 Terms & Conditions</button>
+      <button data-info="about">ℹ️ About YasChat</button>
+      <button data-info="disclaimer">⚠️ Disclaimer</button>
+      <button data-info="settings">⚙️ Settings</button>
+      <button id="drawerAuthBtn">🔑 Login / Logout</button>
+    </aside>
+  </div>
 
-    <section id="adminSection" class="card hidden" style="margin-top:12px;">
-      <h2>4. Admin Controls (Token Authenticated)</h2>
-      <div class="row">
-        <input id="adminSecretInput" type="password" placeholder="Enter ADMIN_SECRET..." />
-        <button id="adminLoginSubmit" class="primary" type="button">Login</button>
-        <button id="adminSessionCheck" type="button">Verify Session</button>
-      </div>
-      <div class="row">
-        <input id="prodTitle" type="text" placeholder="Product Title" />
-        <input id="prodUrl" type="text" placeholder="Affiliate URL (https://...)" />
-        <input id="prodPrice" type="number" placeholder="Price" style="width:100px;" />
-        <button id="addProductBtn" type="button">Add Product</button>
-      </div>
-      <pre id="adminOutput">Admin status output...</pre>
-    </section>
-  </main>
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal-box" id="modalBox"></div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-tab="home"><span class="ic">🏠</span><span>Home</span></button>
+    <button class="nav-item" data-tab="chat"><span class="ic">💬</span><span>Chat</span></button>
+    <button class="nav-item" data-tab="bookmark"><span class="ic">🔖</span><span>Bookmark</span></button>
+    <button class="nav-item" data-tab="profile"><span class="ic">👤</span><span>Profile</span></button>
+  </nav>
 
   <script>
-    let adminToken = '';
+    const CATEGORIES = [
+      "All", "Trending", "Health & Ayurveda", "Electronics & Gadgets", "Audio & Studio Gear",
+      "Computers & Accessories", "Fashion", "Footwear", "Watches & Accessories",
+      "Beauty & Grooming", "Home & Kitchen", "Grocery & Beverages", "Baby & Toys",
+      "Sports & Fitness", "Books & Stationery", "Automotive & Travel", "Pet Supplies",
+      "Tools & Garden", "Software & Digital"
+    ];
 
-    async function apiJson(url, options = {}) {
-      const headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers || {});
-      if (adminToken) headers['x-admin-token'] = adminToken;
-      const res = await fetch(url, Object.assign({}, options, { headers }));
-      return res.json();
-    }
-
-    async function loadLanguages() {
-      try {
-        const data = await apiJson('/api/translation/languages');
-        const sel = document.getElementById('langSelect');
-        const langs = Array.isArray(data.languages) && data.languages.length ? data.languages : ['hi', 'en'];
-        sel.innerHTML = langs.map((l) => '<option value="' + l + '">' + l.toUpperCase() + '</option>').join('');
-      } catch (_) {}
-    }
-
-    async function loadAdsConfig() {
-      try {
-        const data = await apiJson('/api/ads/config');
-        document.getElementById('adConfigText').textContent =
-          'Ads Enabled: ' + Boolean(data.config && data.config.adsEnabled) +
-          ' | Consent Required: ' + Boolean(data.config && data.config.consentRequired);
-      } catch (_) {}
-    }
-
-    async function loadCatalog() {
-      const q = encodeURIComponent(document.getElementById('searchInput').value.trim());
-      const band = encodeURIComponent(document.getElementById('bandSelect').value);
-      const data = await apiJson('/api/products/catalog?q=' + q + '&band=' + band);
-      const wrap = document.getElementById('catalogList');
-      const list = Array.isArray(data.products) ? data.products : [];
-      if (!list.length) {
-        wrap.innerHTML = '<div class="muted">No products in catalog yet. Add via Admin panel or API.</div>';
-        return;
+    const PRODUCTS = [
+      {
+        id: "p1", title: "Pure Himalayan Shilajit & Ashwagandha Resin", category: "Health & Ayurveda",
+        priceTier: "medium", price: 29, timeframe: "month", trendingScore: 96,
+        company: "VedHerb Wellness", programUrl: "https://example.com/program/vedherb",
+        buyUrl: "https://example.com/buy/shilajit-ashwagandha",
+        images: ["https://images.unsplash.com/photo-1615485290382-441e4d049cb5?w=800&auto=format&fit=crop"],
+        shortDesc: "Daily stamina aur stress balance ke liye traditional ayurvedic blend.",
+        fullDesc: "Shuddha resin aur herbal extract formulation. Kisi bhi naye supplement ya jadi-buti se pehle doctor ya vaidya se salah zaroor lein.",
+        pros: "Natural ingredients, easy daily dose", cons: "Doctor ki salah zaroori, sabhi ke liye ek jaisa asar nahi"
+      },
+      {
+        id: "p2", title: "Smart Pocket Wireless Mic", category: "Audio & Studio Gear",
+        priceTier: "low", price: 19, timeframe: "week", trendingScore: 92,
+        company: "SoundCraft Network", programUrl: "https://example.com/program/soundcraft",
+        buyUrl: "https://example.com/buy/pocket-mic",
+        images: ["https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=800&auto=format&fit=crop"],
+        shortDesc: "Mobile creators ke liye halka aur saaf audio mic.",
+        fullDesc: "Plug-and-play wireless audio setup jo reels, voice notes aur outdoor recording ke liye handy hai.",
+        pros: "Halka weight, aasan setup", cons: "Heavy studio noise mein simit"
+      },
+      {
+        id: "p3", title: "Triphala & Giloy Herbal Wellness Pack", category: "Health & Ayurveda",
+        priceTier: "low", price: 14, timeframe: "month", trendingScore: 88,
+        company: "Prakriti Roots", programUrl: "https://example.com/program/prakriti",
+        buyUrl: "https://example.com/buy/triphala-giloy",
+        images: ["https://images.unsplash.com/photo-1540420773420-3366772f4999?w=800&auto=format&fit=crop"],
+        shortDesc: "Daily digestion aur herbal routine ke liye classic combination.",
+        fullDesc: "Ayurvedic routine mein istemal hone wale herbs. Bimari ke ilaj ka daava nahi; doctor/vaidya ki salah se lein.",
+        pros: "Budget friendly, traditional formula", cons: "Taste kadwa, medical salah aavashyak"
+      },
+      {
+        id: "p4", title: "Portable Creator Ring & Desk Stand", category: "Electronics & Gadgets",
+        priceTier: "high", price: 79, timeframe: "week", trendingScore: 95,
+        company: "Lumina Gear", programUrl: "https://example.com/program/lumina",
+        buyUrl: "https://example.com/buy/ring-stand",
+        images: ["https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=800&auto=format&fit=crop"],
+        shortDesc: "Adjustable lighting aur sturdy mount short-form shooting ke liye.",
+        fullDesc: "Multiple color temperature modes aur foldable stand jo ghar ya studio mein stable framing deta hai.",
+        pros: "Strong build, smooth light control", cons: "Thoda heavy travel ke liye"
+      },
+      {
+        id: "p5", title: "Digital Affiliate Funnel & Analytics Kit", category: "Software & Digital",
+        priceTier: "high", price: 99, timeframe: "month", trendingScore: 91,
+        company: "CreatorStack Global", programUrl: "https://example.com/program/creatorstack",
+        buyUrl: "https://example.com/buy/funnel-kit",
+        images: ["https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&auto=format&fit=crop"],
+        shortDesc: "Link tracking, landing pages aur campaign notes ke liye digital toolkit.",
+        fullDesc: "Digital license aur templates jo affiliate creators ko links aur conversions organize karne mein madad dete hain.",
+        pros: "Instant digital access, ready templates", cons: "Practice aur testing mein samay lagta hai"
+      },
+      {
+        id: "p6", title: "Everyday Cotton Crew Tee", category: "Fashion",
+        priceTier: "low", price: 15, timeframe: "week", trendingScore: 84,
+        company: "UrbanWeave Apparel", programUrl: "https://example.com/program/urbanweave",
+        buyUrl: "https://example.com/buy/crew-tee",
+        images: ["https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800&auto=format&fit=crop"],
+        shortDesc: "Breathable cotton fabric daily wear aur casual outings ke liye.",
+        fullDesc: "Soft stitched neckline aur comfortable fit jo garmi aur normal weather mein roz pehne layak hai.",
+        pros: "Comfortable fabric, versatile colors", cons: "Dark colors pehli wash mein check karein"
       }
-      wrap.innerHTML = list.map((p) =>
-        '<div class="card">' +
-          '<div class="pill">' + (p.priceBand || 'medium') + '</div> ' +
-          '<strong>' + p.title + '</strong>' +
-          '<div class="muted">Price: ' + (p.price || 0) + ' ' + (p.currency || 'INR') + ' | 30% Est: ' + ((Number(p.price || 0) * 0.3).toFixed(2)) + '</div>' +
-          '<div class="row" style="margin-top:8px;">' +
-            '<button type="button" onclick="trackAffiliate('' + p.id + '',' + Number(p.price || 0) + ')">Track 30% Click</button>' +
-            '<button type="button" onclick="loadVerdict('' + p.id + '')">AI Verdict</button>' +
-          '</div>' +
-        '</div>'
-      ).join('');
+    ];
+
+    const SPONSORED = [
+      { id: "sp1", title: "YasChat Creator & Affiliate Partner Slot", company: "YasChat Sponsor Network", desc: "Har 4 product ke baad sponsored banner slot — verified partner offers aur global campaigns ke liye.", url: "#profile" },
+      { id: "sp2", title: "Global PayPal Payout & 30% Confirmed Sale Rule", company: "YasChat Rewards", desc: "Sirf confirmed non-refunded purchase par 30% commission. Payout keval PayPal ke madhyam se.", url: "#profile" }
+    ];
+
+    const INFO_TEXT = {
+      privacy: { title: "Privacy Policy", body: "YasChat aapke dwara di gayi profile jaankari (naam, PayPal email) aur link share/click/confirmed sale stats ko platform chalane aur payout hisaab ke liye use karta hai. Aapke data ko bina zaroorat becha nahi jata." },
+      terms: { title: "Terms & Conditions", body: "1. Har product alag company ya affiliate program se juda hota hai.\n2. Share kiye gaye link se safal kharidari aur refund wapas na aane (non-refunded confirmed purchase) par hi 30% commission manya hoga.\n3. Refund ya cancelled order par commission nahi milega." },
+      about: { title: "About YasChat", body: "YasChat ek community, chat aur product discovery platform hai jahan users alag-alag categories ke products dekh sakte hain, share kar sakte hain, aur confirmed non-refunded sales par 30% commission kama sakte hain." },
+      disclaimer: { title: "Disclaimer", body: "External store links aur affiliate offers par prices/availability badal sakti hain.\n\nHealth / Ayurveda / Jadi-Buti: Koi bhi ayurvedic, herbal ya health product kisi bimari ke pakka ilaj ka daava nahi karta. Kisi bhi dawai, supplement ya jadi-buti ke istemal se pehle qualified doctor ya vaidya se salah zaroor lein." },
+      settings: { title: "Settings", body: "Yahan se aap apna account role, PayPal payout email, bookmarks aur local UI state manage kar sakte hain. Commission rule: 30% sirf confirmed non-refunded purchase par, payout sirf PayPal se." }
+    };
+
+    const state = {
+      tab: "home",
+      category: "All",
+      trendingFilter: "all",
+      priceTier: "all",
+      search: "",
+      user: { name: "Guest User", role: "user", loggedIn: false },
+      paypalEmail: "",
+      likes: {},
+      bookmarks: {},
+      comments: {},
+      stats: { sharedLinks: 0, linkClicks: 0, confirmedSales: 0, eligibleBalance: 0, series: [] },
+      chatMessages: [{ sender: "YasChat", text: "Namaste! Kisi product, category, Health/Ayurveda niyam ya 30% commission ke baare mein poochein." }]
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    async function syncSession() {
+      try {
+        const res = await fetch("/api/session");
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.user) state.user = data.user;
+        if (typeof data.paypalEmail === "string") state.paypalEmail = data.paypalEmail;
+        if (data.stats) state.stats = data.stats;
+        render();
+      } catch (_) {}
     }
 
-    async function trackAffiliate(productId, price) {
-      const data = await apiJson('/api/affiliate/click', {
-        method: 'POST',
-        body: JSON.stringify({ productId, price })
+    function renderChips() {
+      const wrap = $("categoryChips");
+      wrap.innerHTML = CATEGORIES.map(cat =>
+        `<button class="chip ${state.category === cat ? "active" : ""}" data-chip="${cat}">${cat}</button>`
+      ).join("");
+      wrap.querySelectorAll("[data-chip]").forEach(btn => {
+        btn.onclick = () => {
+          state.category = btn.dataset.chip;
+          state.tab = "home";
+          $("trendingSubBar").classList.toggle("open", state.category === "Trending");
+          render();
+        };
       });
-      document.getElementById('affiliateOutput').textContent = JSON.stringify(data, null, 2);
     }
 
-    async function loadVerdict(productId) {
-      const data = await apiJson('/api/reviews/verdict?productId=' + encodeURIComponent(productId));
-      document.getElementById('affiliateOutput').textContent = JSON.stringify(data, null, 2);
+    function filteredProducts() {
+      return PRODUCTS.filter(p => {
+        if (state.category === "Trending") {
+          if (state.trendingFilter === "month" && p.timeframe !== "month") return false;
+          if (state.trendingFilter === "week" && p.timeframe !== "week") return false;
+        } else if (state.category !== "All" && p.category !== state.category) {
+          return false;
+        }
+        if (state.priceTier !== "all" && p.priceTier !== state.priceTier) return false;
+        if (state.search.trim()) {
+          const q = state.search.toLowerCase();
+          const hay = `${p.title} ${p.category} ${p.company} ${p.shortDesc}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
     }
 
-    document.getElementById('loadCatalogBtn').addEventListener('click', loadCatalog);
-    document.getElementById('adClickBtn').addEventListener('click', async () => {
-      const data = await apiJson('/api/ads/impression', {
-        method: 'POST',
-        body: JSON.stringify({ slotId: 'banner_top', eventType: 'impression', consentGiven: true })
+    async function trackAction(type, product) {
+      try {
+        const res = await fetch("/api/track", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type, productId: product ? product.id : null, price: product ? product.price : 0, user: state.user.name })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.stats) state.stats = data.stats;
+        }
+      } catch (_) {
+        if (type === "share") state.stats.sharedLinks += 1;
+        if (type === "click") state.stats.linkClicks += 1;
+      }
+      render();
+    }
+
+    function openDetail(p) {
+      trackAction("click", p);
+      const cmts = state.comments[p.id] || [];
+      $("modalBox").innerHTML = `
+        <div class="row-flex" style="justify-content:space-between;">
+          <strong>${p.title}</strong>
+          <button class="btn" id="closeModal">✕</button>
+        </div>
+        <img src="${p.images[0]}" alt="${p.title}" style="width:100%;height:210px;object-fit:cover;border-radius:10px;" />
+        <div class="meta-row">
+          <span>Category: <strong>${p.category}</strong></span>
+          <span class="price">$${p.price}</span>
+        </div>
+        <div class="desc">${p.fullDesc}</div>
+        <div class="procon"><strong>Company / Program:</strong> <a class="company-link" href="${p.programUrl}" target="_blank" rel="noopener">${p.company}</a></div>
+        <div class="note-warn">30% commission sirf confirmed non-refunded kharidari par manya hai. Health/Ayurveda products par doctor/vaidya salah zaroori hai.</div>
+        <div class="row-flex">
+          <a class="btn btn-primary" href="${p.buyUrl}" target="_blank" rel="noopener">Buy Product ($${p.price})</a>
+          <button class="btn" id="detailShareBtn">Share Link</button>
+        </div>
+        <div style="border-top:1px solid var(--line);padding-top:10px;">
+          <strong style="font-size:13px;">Comments (${cmts.length})</strong>
+          <div style="margin:6px 0;display:flex;flex-direction:column;gap:6px;">
+            ${cmts.map(c => `<div class="procon">${c}</div>`).join("") || `<div class="desc">Abhi koi comment nahi hai.</div>`}
+          </div>
+          <div class="row-flex">
+            <input class="input" id="cmtInput" placeholder="Comment likhein..." style="flex:1;" />
+            <button class="btn btn-ok" id="cmtPost">Post</button>
+          </div>
+        </div>
+      `;
+      $("modalBackdrop").classList.add("open");
+      $("closeModal").onclick = () => $("modalBackdrop").classList.remove("open");
+      $("detailShareBtn").onclick = () => trackAction("share", p);
+      $("cmtPost").onclick = () => {
+        const val = $("cmtInput").value.trim();
+        if (!val) return;
+        state.comments[p.id] = [...cmts, `${state.user.name}: ${val}`];
+        $("modalBackdrop").classList.remove("open");
+        render();
+      };
+    }
+
+    function renderHome() {
+      const list = filteredProducts();
+      if (!list.length) {
+        return `<div class="card"><div class="card-body"><div class="title">Koi product nahi mila</div><div class="desc">Filter ya search badal kar dekhein.</div></div></div>`;
+      }
+      let out = "";
+      let spIdx = 0;
+      list.forEach((p, idx) => {
+        const liked = !!state.likes[p.id];
+        const saved = !!state.bookmarks[p.id];
+        const cCount = (state.comments[p.id] || []).length;
+        out += `
+          <article class="card" data-pid="${p.id}">
+            <div class="media-box">
+              <span class="badge">${p.priceTier.toUpperCase()} • ${p.category}</span>
+              <img src="${p.images[0]}" alt="${p.title}" data-open="${p.id}" />
+            </div>
+            <div class="card-body">
+              <div class="title" data-open="${p.id}">${p.title}</div>
+              <div class="meta-row">
+                <span>Company: <a class="company-link" href="${p.programUrl}" target="_blank" rel="noopener">${p.company}</a></span>
+                <span class="price">Price: $${p.price}</span>
+              </div>
+              <div class="desc">${p.shortDesc}</div>
+              <div class="procon">Pros: ${p.pros}<br/>Cons: ${p.cons}</div>
+              <div class="actions">
+                <button class="btn" data-like="${p.id}">${liked ? "❤️ Liked" : "👍 Like"}</button>
+                <button class="btn" data-open="${p.id}">💬 Comment (${cCount})</button>
+                <button class="btn" data-share="${p.id}">↗ Share</button>
+                <button class="btn" data-save="${p.id}">${saved ? "Saved" : "Save"}</button>
+              </div>
+              <div><a class="btn btn-primary" href="${p.buyUrl}" target="_blank" rel="noopener">Buy</a></div>
+            </div>
+          </article>
+        `;
+        if ((idx + 1) % 4 === 0) {
+          const sp = SPONSORED[spIdx % SPONSORED.length];
+          spIdx += 1;
+          out += `
+            <article class="card sponsored">
+              <div class="card-body">
+                <div><span class="s-tag">Sponsored</span></div>
+                <div class="title">${sp.title}</div>
+                <div class="desc">${sp.desc}</div>
+                <div class="meta-row"><span>${sp.company}</span><button class="btn" id="spProfileBtn">Details</button></div>
+              </div>
+            </article>
+          `;
+        }
       });
-      document.getElementById('adConfigText').textContent = 'Recorded event #' + (data.totalEvents || 1);
-    });
-    document.getElementById('sendReportBtn').addEventListener('click', async () => {
-      const targetId = document.getElementById('reportTargetId').value.trim();
-      const reason = document.getElementById('reportReason').value.trim();
-      const data = await apiJson('/api/community/reports', {
-        method: 'POST',
-        body: JSON.stringify({ targetId, reason })
+      return out;
+    }
+
+    function renderChat() {
+      return `
+        <div class="card">
+          <div class="card-body">
+            <div class="title">YasChat Community & Help</div>
+            <div class="desc">Products, Health/Ayurveda salah note, aur 30% non-refunded commission ke baare mein baat karein.</div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px;">
+              ${state.chatMessages.map(m => `<div class="procon"><strong>${m.sender}:</strong> ${m.text}</div>`).join("")}
+            </div>
+            <div class="row-flex" style="margin-top:8px;">
+              <input class="input" id="chatInput" placeholder="Apna message likhein..." style="flex:1;" />
+              <button class="btn btn-ok" id="chatSend">Bhejein</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBookmark() {
+      const savedList = PRODUCTS.filter(p => state.bookmarks[p.id]);
+      if (!savedList.length) {
+        return `<div class="card"><div class="card-body"><div class="title">Saved Bookmarks</div><div class="desc">Abhi koi product save nahi kiya gaya hai.</div></div></div>`;
+      }
+      return savedList.map(p => `
+        <div class="card">
+          <div class="card-body">
+            <div class="title" data-open="${p.id}">${p.title}</div>
+            <div class="meta-row"><span>${p.company}</span><span class="price">$${p.price}</span></div>
+            <div class="row-flex">
+              <button class="btn" data-open="${p.id}">Open</button>
+              <button class="btn" data-save="${p.id}">Remove</button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderProfile() {
+      const s = state.stats;
+      const maxVal = Math.max(1, s.sharedLinks || 0, s.linkClicks || 0, s.confirmedSales || 0);
+      const hShare = Math.round(((s.sharedLinks || 0) / maxVal) * 90);
+      const hClick = Math.round(((s.linkClicks || 0) / maxVal) * 90);
+      const hSale = Math.round(((s.confirmedSales || 0) / maxVal) * 90);
+
+      return `
+        <div class="card">
+          <div class="card-body">
+            <div class="title">User Account</div>
+            <div class="desc">Status: <strong>${state.user.loggedIn ? state.user.name + " (" + state.user.role + ")" : "Logged Out"}</strong></div>
+            <div class="row-flex">
+              <input class="input" id="loginName" placeholder="Aapka naam enter karein" value="${state.user.loggedIn ? state.user.name : ""}" style="flex:1;min-width:170px;" />
+              <button class="btn btn-ok" id="loginBtn">${state.user.loggedIn ? "Switch / Update" : "Login / Sign Up"}</button>
+              ${state.user.loggedIn ? `<button class="btn" id="logoutBtn">Logout</button>` : ""}
+            </div>
+            <div class="desc" style="font-size:12px;">Admin account login karne par seedha <code>/admin</code> par redirect hoga.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-body">
+            <div class="title">Earnings & Conversions (30% After Confirmed Non-Refunded Purchase)</div>
+            <div class="desc">Share kiye gaye link se safal kharidari aur refund wapas na aane par hi 30% commission manya hoga.</div>
+            <div class="stats-grid">
+              <div class="stat-box"><div class="lbl">Shared Links</div><div class="val">${s.sharedLinks || 0}</div></div>
+              <div class="stat-box"><div class="lbl">Link Clicks</div><div class="val">${s.linkClicks || 0}</div></div>
+              <div class="stat-box"><div class="lbl">Confirmed Sales (30%)</div><div class="val">${s.confirmedSales || 0}</div></div>
+              <div class="stat-box"><div class="lbl">Eligible Balance (30%)</div><div class="val">$${Number(s.eligibleBalance || 0).toFixed(2)}</div></div>
+            </div>
+            <div class="card" style="background:var(--card2);margin-top:6px;">
+              <div class="card-body">
+                <div class="desc" style="color:#fff;font-weight:600;">Share vs Click vs Confirmed Conversion Graph</div>
+                <svg viewBox="0 0 300 120" width="100%" height="120" aria-label="Conversion Graph">
+                  <line x1="20" y1="102" x2="280" y2="102" stroke="#52525b" stroke-width="1.5" />
+                  <rect x="45" y="${102 - hShare}" width="42" height="${hShare}" rx="4" fill="#60a5fa" />
+                  <rect x="129" y="${102 - hClick}" width="42" height="${hClick}" rx="4" fill="#fbbf24" />
+                  <rect x="213" y="${102 - hSale}" width="42" height="${hSale}" rx="4" fill="#34d399" />
+                  <text x="66" y="116" fill="#d4d4d8" font-size="10" text-anchor="middle">Shares</text>
+                  <text x="150" y="116" fill="#d4d4d8" font-size="10" text-anchor="middle">Clicks</text>
+                  <text x="234" y="116" fill="#d4d4d8" font-size="10" text-anchor="middle">30% Sales</text>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-body">
+            <div class="title">PayPal Payout (Global)</div>
+            <div class="desc">Sirf PayPal ke zariye payout set karein.</div>
+            <div class="row-flex">
+              <input class="input" id="paypalInput" type="email" placeholder="your-paypal@example.com" value="${state.paypalEmail}" style="flex:1;min-width:190px;" />
+              <button class="btn btn-ok" id="savePaypalBtn" style="white-space:nowrap;">Save PayPal</button>
+            </div>
+            <div class="desc">${state.paypalEmail ? "PayPal set: " + state.paypalEmail : "PayPal set nahi hai."}</div>
+            <div><button class="btn btn-ok" id="withdrawPaypalBtn" style="width:100%;justify-content:center;white-space:nowrap;">Withdraw via PayPal (Confirmed Balance)</button></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function bindDynamicEvents() {
+      $("mainView").querySelectorAll("[data-open]").forEach(el => {
+        el.onclick = () => {
+          const p = PRODUCTS.find(x => x.id === el.dataset.open);
+          if (p) openDetail(p);
+        };
       });
-      document.getElementById('reportOutput').textContent = JSON.stringify(data, null, 2);
-    });
-    document.getElementById('checkCallsBtn').addEventListener('click', async () => {
-      const data = await apiJson('/api/calls/config');
-      document.getElementById('systemOutput').textContent = JSON.stringify(data, null, 2);
-    });
-    document.getElementById('checkSmokeBtn').addEventListener('click', async () => {
-      const data = await apiJson('/api/system/smoke-check');
-      document.getElementById('systemOutput').textContent = JSON.stringify(data, null, 2);
-    });
-    document.getElementById('openAdminBtn').addEventListener('click', () => {
-      document.getElementById('adminSection').classList.toggle('hidden');
-    });
-    document.getElementById('adminLoginSubmit').addEventListener('click', async () => {
-      const secret = document.getElementById('adminSecretInput').value;
-      const data = await apiJson('/api/admin/login', {
-        method: 'POST',
-        body: JSON.stringify({ secret })
+      $("mainView").querySelectorAll("[data-like]").forEach(btn => {
+        btn.onclick = () => {
+          const id = btn.dataset.like;
+          state.likes[id] = !state.likes[id];
+          render();
+        };
       });
-      if (data.ok && data.token) adminToken = data.token;
-      document.getElementById('adminOutput').textContent = JSON.stringify(data, null, 2);
-    });
-    document.getElementById('adminSessionCheck').addEventListener('click', async () => {
-      const data = await apiJson('/api/admin/session');
-      document.getElementById('adminOutput').textContent = JSON.stringify(data, null, 2);
-    });
-    document.getElementById('addProductBtn').addEventListener('click', async () => {
-      const title = document.getElementById('prodTitle').value.trim();
-      const affiliateUrl = document.getElementById('prodUrl').value.trim();
-      const price = Number(document.getElementById('prodPrice').value || 0);
-      const data = await apiJson('/api/admin/products', {
-        method: 'POST',
-        body: JSON.stringify({ title, affiliateUrl, price })
+      $("mainView").querySelectorAll("[data-share]").forEach(btn => {
+        btn.onclick = () => {
+          const p = PRODUCTS.find(x => x.id === btn.dataset.share);
+          trackAction("share", p);
+        };
       });
-      document.getElementById('adminOutput').textContent = JSON.stringify(data, null, 2);
-      if (data.ok) loadCatalog();
+      $("mainView").querySelectorAll("[data-save]").forEach(btn => {
+        btn.onclick = () => {
+          const id = btn.dataset.save;
+          state.bookmarks[id] = !state.bookmarks[id];
+          render();
+        };
+      });
+      if ($("spProfileBtn")) {
+        $("spProfileBtn").onclick = () => { state.tab = "profile"; render(); };
+      }
+      if ($("chatSend")) {
+        $("chatSend").onclick = () => {
+          const txt = $("chatInput").value.trim();
+          if (!txt) return;
+          state.chatMessages.push({ sender: state.user.name, text: txt });
+          state.chatMessages.push({ sender: "YasChat", text: "Aapka message mil gaya. 30% commission keval non-refunded confirmed purchase par milta hai." });
+          render();
+        };
+      }
+      if ($("loginBtn")) {
+        $("loginBtn").onclick = async () => {
+          const name = $("loginName").value.trim();
+          if (!name) return;
+          try {
+            const res = await fetch("/api/login", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ name })
+            });
+            const data = await res.json();
+            if (data.redirectTo) {
+              window.location.href = data.redirectTo;
+              return;
+            }
+            if (data.user) state.user = data.user;
+          } catch (_) {
+            const isAdmin = name.toLowerCase().includes("admin");
+            if (isAdmin) { window.location.href = "/admin"; return; }
+            state.user = { name, role: "user", loggedIn: true };
+          }
+          render();
+        };
+      }
+      if ($("logoutBtn")) {
+        $("logoutBtn").onclick = async () => {
+          try { await fetch("/api/logout", { method: "POST" }); } catch (_) {}
+          state.user = { name: "Guest User", role: "user", loggedIn: false };
+          render();
+        };
+      }
+      if ($("savePaypalBtn")) {
+        $("savePaypalBtn").onclick = async () => {
+          const email = $("paypalInput").value.trim();
+          if (!email || !email.includes("@")) return;
+          state.paypalEmail = email;
+          try {
+            await fetch("/api/paypal", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ paypalEmail: email })
+            });
+          } catch (_) {}
+          render();
+        };
+      }
+      if ($("withdrawPaypalBtn")) {
+        $("withdrawPaypalBtn").onclick = () => {
+          if (!state.paypalEmail) {
+            alert("Pehle apna PayPal email save karein.");
+            return;
+          }
+          alert(`PayPal (${state.paypalEmail}): Eligible confirmed balance $${Number(state.stats.eligibleBalance || 0).toFixed(2)}`);
+        };
+      }
+    }
+
+    function render() {
+      renderChips();
+      document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.tab === state.tab));
+      let html = "";
+      if (state.tab === "home") html = renderHome();
+      else if (state.tab === "chat") html = renderChat();
+      else if (state.tab === "bookmark") html = renderBookmark();
+      else if (state.tab === "profile") html = renderProfile();
+      $("mainView").innerHTML = html;
+      bindDynamicEvents();
+    }
+
+    $("menuBtn").onclick = () => $("drawerBackdrop").classList.add("open");
+    $("drawerBackdrop").onclick = (e) => { if (e.target === $("drawerBackdrop")) $("drawerBackdrop").classList.remove("open"); };
+    $("searchToggle").onclick = () => {
+      $("searchWrap").classList.toggle("open");
+      if ($("searchWrap").classList.contains("open")) $("searchInput").focus();
+    };
+    $("searchInput").oninput = (e) => { state.search = e.target.value; render(); };
+    $("priceMenuBtn").onclick = (e) => { e.stopPropagation(); $("priceDropdown").classList.toggle("open"); };
+    document.addEventListener("click", () => $("priceDropdown").classList.remove("open"));
+    $("priceDropdown").querySelectorAll("[data-price]").forEach(btn => {
+      btn.onclick = () => {
+        state.priceTier = btn.dataset.price;
+        $("priceDropdown").querySelectorAll("button").forEach(x => x.classList.toggle("active", x === btn));
+        state.tab = "home";
+        render();
+      };
+    });
+    $("trendingSubBar").querySelectorAll("[data-tf]").forEach(btn => {
+      btn.onclick = () => {
+        state.trendingFilter = btn.dataset.tf;
+        $("trendingSubBar").querySelectorAll("button").forEach(x => x.classList.toggle("active", x === btn));
+        render();
+      };
+    });
+    $("drawer").querySelectorAll("[data-nav]").forEach(btn => {
+      btn.onclick = () => { state.tab = btn.dataset.nav; $("drawerBackdrop").classList.remove("open"); render(); };
+    });
+    $("drawer").querySelectorAll("[data-cat]").forEach(btn => {
+      btn.onclick = () => {
+        state.category = btn.dataset.cat;
+        state.tab = "home";
+        $("trendingSubBar").classList.toggle("open", state.category === "Trending");
+        $("drawerBackdrop").classList.remove("open");
+        render();
+      };
+    });
+    $("drawer").querySelectorAll("[data-price]").forEach(btn => {
+      btn.onclick = () => {
+        state.priceTier = btn.dataset.price;
+        state.tab = "home";
+        $("drawerBackdrop").classList.remove("open");
+        render();
+      };
+    });
+    $("drawer").querySelectorAll("[data-info]").forEach(btn => {
+      btn.onclick = () => {
+        const item = INFO_TEXT[btn.dataset.info];
+        $("drawerBackdrop").classList.remove("open");
+        $("modalBox").innerHTML = `
+          <div class="row-flex" style="justify-content:space-between;">
+            <strong>${item.title}</strong>
+            <button class="btn" id="closeInfoModal">✕</button>
+          </div>
+          <div class="desc" style="white-space:pre-line;color:#e4e4e7;">${item.body}</div>
+        `;
+        $("modalBackdrop").classList.add("open");
+        $("closeInfoModal").onclick = () => $("modalBackdrop").classList.remove("open");
+      };
+    });
+    $("drawerAuthBtn").onclick = () => {
+      $("drawerBackdrop").classList.remove("open");
+      state.tab = "profile";
+      render();
+    };
+    $("modalBackdrop").onclick = (e) => { if (e.target === $("modalBackdrop")) $("modalBackdrop").classList.remove("open"); };
+    document.querySelectorAll(".nav-item").forEach(btn => {
+      btn.onclick = () => { state.tab = btn.dataset.tab; render(); };
     });
 
-    loadLanguages();
-    loadAdsConfig();
-    loadCatalog();
+    render();
+    syncSession();
   </script>
 </body>
 </html>

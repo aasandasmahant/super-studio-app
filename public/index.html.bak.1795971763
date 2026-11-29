@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YasChat</title>
+  <style>
+    :root {
+      --bg: #0f0f0f;
+      --surface: #181818;
+      --card: #212121;
+      --text: #f1f1f1;
+      --muted: #aaaaaa;
+      --accent: #ff2a4b;
+      --accent2: #00b894;
+      --border: #2f2f2f;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 72px; }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 8px 10px; gap: 8px;
+    }
+    .top-left { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      background: none; border: none; color: var(--text);
+      font-size: 20px; width: 36px; height: 36px; border-radius: 50%;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .icon-btn:active { background: #2c2c2c; }
+    .brand { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 17px; cursor: pointer; }
+    .brand svg { width: 28px; height: 28px; flex-shrink: 0; }
+    .top-right { display: flex; align-items: center; gap: 4px; position: relative; }
+
+    .search-box {
+      display: none; align-items: center; background: #121212;
+      border: 1px solid #3a3a3a; border-radius: 20px; padding: 3px 8px; width: 155px;
+    }
+    .search-box.open { display: flex; }
+    .search-box input {
+      width: 100%; background: none; border: none; color: var(--text);
+      font-size: 13px; outline: none;
+    }
+
+    /* 3-Dot Price Menu */
+    .dot-menu {
+      display: none; position: absolute; right: 0; top: 42px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; min-width: 150px; z-index: 40; overflow: hidden;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+    }
+    .dot-menu.open { display: block; }
+    .dot-menu button {
+      width: 100%; text-align: left; background: none; border: none;
+      color: var(--text); padding: 10px 14px; font-size: 14px; cursor: pointer;
+    }
+    .dot-menu button.active, .dot-menu button:hover { background: #2d2d2d; color: #ff6b81; }
+
+    /* Drawer */
+    .drawer-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 50;
+    }
+    .drawer-backdrop.open { display: block; }
+    .drawer {
+      position: fixed; top: 0; left: -275px; width: 270px; height: 100%;
+      background: var(--surface); border-right: 1px solid var(--border);
+      z-index: 51; transition: left 0.2s ease; padding: 14px; overflow-y: auto;
+    }
+    .drawer.open { left: 0; }
+    .drawer h3 { font-size: 15px; margin-bottom: 12px; color: var(--muted); }
+    .drawer-item {
+      width: 100%; text-align: left; background: none; border: none;
+      color: var(--text); padding: 11px 10px; border-radius: 8px;
+      font-size: 14px; cursor: pointer; display: block; margin-bottom: 4px;
+    }
+    .drawer-item:hover { background: var(--card); }
+
+    /* Chips */
+    .chips {
+      display: flex; gap: 8px; overflow-x: auto; padding: 8px 12px;
+      background: var(--bg); border-bottom: 1px solid var(--border); scrollbar-width: none;
+    }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      padding: 6px 13px; border-radius: 16px; font-size: 13px; white-space: nowrap; cursor: pointer;
+    }
+    .chip.active { background: var(--text); color: #111; font-weight: 600; border-color: var(--text); }
+
+    /* Feed & Cards */
+    .container { max-width: 640px; margin: 0 auto; padding: 10px 12px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden; margin-bottom: 14px;
+    }
+    .card-img-wrap { width: 100%; aspect-ratio: 16 / 10; background: #141414; cursor: pointer; position: relative; }
+    .card-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .tier-badge {
+      position: absolute; top: 8px; left: 8px;
+      background: rgba(0,0,0,0.75); color: #fff; font-size: 11px;
+      padding: 3px 8px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.15);
+    }
+    .card-body { padding: 11px 12px; }
+    .card-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; cursor: pointer; }
+    .meta-row {
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px;
+      font-size: 13px; margin-bottom: 8px; color: #ffd166;
+    }
+    .company-tag { color: #74b9ff; font-weight: 600; cursor: pointer; text-decoration: underline; }
+    .desc-short { font-size: 13.5px; color: #ddd; line-height: 1.45; margin-bottom: 8px; }
+    .pros-cons { font-size: 12.5px; color: var(--muted); background: #171717; padding: 8px 10px; border-radius: 8px; margin-bottom: 10px; }
+    .pros-cons div { margin-bottom: 3px; }
+    .pros-cons div:last-child { margin-bottom: 0; }
+
+    .actions {
+      display: flex; align-items: center; justify-content: space-between;
+      border-top: 1px solid var(--border); padding-top: 8px; gap: 6px; flex-wrap: wrap;
+    }
+    .act-btn {
+      background: #2c2c2c; border: none; color: var(--text);
+      padding: 6px 10px; border-radius: 8px; font-size: 12.5px; cursor: pointer;
+    }
+    .act-btn.liked { background: #3b1720; color: #ff6b81; }
+    .act-btn.saved { background: #14332a; color: #55efc4; }
+    .buy-btn {
+      background: var(--accent); color: #fff; text-decoration: none;
+      padding: 6px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+    }
+
+    /* Ad Slot (Every 4 products) */
+    .ad-card {
+      background: #161b22; border: 1px dashed #3a4a5e;
+      border-radius: 12px; padding: 14px; margin-bottom: 14px;
+    }
+    .ad-label {
+      display: inline-block; font-size: 11px; background: #263241;
+      color: #9ec5fe; padding: 2px 7px; border-radius: 4px; margin-bottom: 6px;
+    }
+    .ad-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .ad-text { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+
+    .load-more-wrap { text-align: center; margin: 14px 0 20px; }
+    .load-more-btn {
+      background: var(--card); color: var(--text); border: 1px solid #444;
+      padding: 10px 22px; border-radius: 20px; font-size: 14px; cursor: pointer;
+    }
+
+    /* Detail Modal */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82);
+      z-index: 60; padding: 12px; overflow-y: auto;
+    }
+    .modal-backdrop.open { display: block; }
+    .modal {
+      max-width: 600px; margin: 10px auto; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+    }
+    .modal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .gallery-main { width: 100%; aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; background: #111; }
+    .gallery-main img { width: 100%; height: 100%; object-fit: cover; }
+    .thumbs { display: flex; gap: 8px; margin-top: 8px; overflow-x: auto; }
+    .thumbs img { width: 64px; height: 44px; object-fit: cover; border-radius: 6px; cursor: pointer; opacity: 0.65; border: 2px solid transparent; }
+    .thumbs img.active { opacity: 1; border-color: var(--accent); }
+
+    /* Views (Chat / Bookmark / Profile) */
+    .view { display: none; }
+    .view.active { display: block; }
+    .panel {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; margin-bottom: 12px;
+    }
+    .panel h3 { font-size: 15px; margin-bottom: 8px; }
+    .input-row { display: flex; gap: 8px; margin-top: 8px; }
+    .field {
+      width: 100%; background: #141414; border: 1px solid #383838;
+      color: var(--text); padding: 9px 11px; border-radius: 8px; font-size: 13.5px;
+    }
+    .primary-btn {
+      background: var(--accent2); color: #081c17; border: none;
+      padding: 9px 14px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0; }
+    .stat-box { background: #161616; border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+    .stat-box .num { font-size: 17px; font-weight: 700; color: #55efc4; margin-top: 3px; }
+    .stat-box .lbl { font-size: 11.5px; color: var(--muted); }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 58px;
+      background: var(--surface); border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, 1fr); z-index: 35;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 11px; gap: 2px; cursor: pointer;
+    }
+    .nav-btn span.ico { font-size: 18px; }
+    .nav-btn.active { color: var(--text); font-weight: 700; }
+
+    .toast {
+      position: fixed; bottom: 68px; left: 50%; transform: translateX(-50%);
+      background: #262626; color: #fff; border: 1px solid #444;
+      padding: 8px 14px; border-radius: 18px; font-size: 12.5px;
+      z-index: 80; display: none; white-space: nowrap;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="top-left">
+      <button class="icon-btn" id="menuBtn" aria-label="Menu">☰</button>
+      <div class="brand" id="brandHome">
+        <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <rect x="2" y="4" width="32" height="24" rx="8" fill="#ff2a4b"/>
+          <path d="M11 13h14M11 18h9" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="25" cy="27" r="5" fill="#00b894" stroke="#0f0f0f" stroke-width="2"/>
+        </svg>
+        <span>YasChat</span>
+      </div>
+    </div>
+
+    <div class="top-right">
+      <div class="search-box" id="searchBox">
+        <input type="text" id="searchInput" placeholder="Search product / company..." />
+      </div>
+      <button class="icon-btn" id="searchToggleBtn" aria-label="Search">🔍</button>
+      <button class="icon-btn" id="dotBtn" aria-label="Price Filter">⋮</button>
+
+      <div class="dot-menu" id="dotMenu">
+        <button data-tier="All" class="active">All Prices</button>
+        <button data-tier="Low">Low Price</button>
+        <button data-tier="Medium">Medium Price</button>
+        <button data-tier="High">High Price</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Left Drawer Menu (No Admin Link) -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="drawer">
+    <h3>YasChat Menu</h3>
+    <button class="drawer-item" data-nav="home">🏠 Home Feed</button>
+    <button class="drawer-item" data-tier="Low">💲 Low Price Products</button>
+    <button class="drawer-item" data-tier="Medium">💲 Medium Price Products</button>
+    <button class="drawer-item" data-tier="High">💲 High Price Products</button>
+    <button class="drawer-item" data-nav="chat">💬 Chat / Ask</button>
+    <button class="drawer-item" data-nav="bookmark">🔖 Saved Bookmarks</button>
+    <button class="drawer-item" data-nav="profile">👤 Profile & PayPal (30%)</button>
+  </aside>
+
+  <!-- Category / Price Chips -->
+  <div class="chips" id="chipsBar">
+    <button class="chip active" data-tier="All">All</button>
+    <button class="chip" data-tier="Low">Low</button>
+    <button class="chip" data-tier="Medium">Medium</button>
+    <button class="chip" data-tier="High">High</button>
+    <button class="chip" data-tier="Trending">Trending</button>
+    <button class="chip" data-tier="New">New</button>
+  </div>
+
+  <!-- Main Container -->
+  <main class="container">
+    <!-- HOME VIEW -->
+    <section id="view-home" class="view active">
+      <div id="feedList"></div>
+      <div class="load-more-wrap">
+        <button class="load-more-btn" id="loadMoreBtn">Load More</button>
+      </div>
+    </section>
+
+    <!-- CHAT VIEW -->
+    <section id="view-chat" class="view">
+      <div class="panel">
+        <h3>Product & Affiliate Chat</h3>
+        <p style="font-size:12.5px;color:var(--muted);margin-bottom:8px;">
+          Kisi product ya affiliate link ke baare mein sawaal likhein.
+        </p>
+        <div id="chatMessages" style="max-height:280px;overflow-y:auto;margin-bottom:8px;"></div>
+        <div class="input-row">
+          <input type="text" id="chatInput" class="field" placeholder="Apna message likhein..." />
+          <button class="primary-btn" id="chatSendBtn">Send</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOOKMARK VIEW -->
+    <section id="view-bookmark" class="view">
+      <div class="panel">
+        <h3>Saved Bookmarks</h3>
+        <div id="bookmarkList"></div>
+      </div>
+    </section>
+
+    <!-- PROFILE VIEW (PayPal Only + 30% Confirmed Conversion + Graph) -->
+    <section id="view-profile" class="view">
+      <div class="panel">
+        <h3>User Account</h3>
+        <div id="authBox">
+          <p style="font-size:13px;color:var(--muted);margin-bottom:8px;">
+            Login / Sign Up karke apni activity aur PayPal payout manage karein.
+          </p>
+          <div class="input-row">
+            <input type="text" id="userNameInput" class="field" placeholder="Aapka naam enter karein" />
+            <button class="primary-btn" id="loginBtn">Login / Sign Up</button>
+          </div>
+        </div>
+        <div id="loggedInBox" style="display:none;">
+          <p style="font-size:14px;">Welcome, <strong id="displayUserName"></strong></p>
+          <button class="act-btn" id="logoutBtn" style="margin-top:8px;">Logout</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Earnings & Conversions (30% After Confirmed Non-Refunded Purchase)</h3>
+        <p style="font-size:12px;color:var(--muted);">
+          Share kiye gaye link se safal kharidari aur refund wapas na aane par hi <strong>30% commission</strong> manya hoga.
+        </p>
+        <div class="stat-grid">
+          <div class="stat-box">
+            <div class="lbl">Shared Links</div>
+            <div class="num" id="statShared">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="lbl">Link Clicks</div>
+            <div class="num" id="statClicks">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="lbl">Confirmed Sales (30%)</div>
+            <div class="num" id="statConfirmed">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="lbl">Eligible Balance (30%)</div>
+            <div class="num" id="statBalance">$0.00</div>
+          </div>
+        </div>
+
+        <!-- Lightweight SVG Conversion Graph -->
+        <div style="background:#141414;border:1px solid var(--border);border-radius:8px;padding:10px;margin-top:8px;">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Share vs Click vs Confirmed Conversion Graph</div>
+          <svg id="convGraph" viewBox="0 0 300 95" width="100%" height="95">
+            <line x1="20" y1="78" x2="285" y2="78" stroke="#444" stroke-width="1"/>
+            <rect id="barShare" x="40" y="78" width="45" height="0" fill="#74b9ff"/>
+            <text x="62" y="90" fill="#ccc" font-size="9" text-anchor="middle">Shares</text>
+
+            <rect id="barClick" x="125" y="78" width="45" height="0" fill="#ffd166"/>
+            <text x="147" y="90" fill="#ccc" font-size="9" text-anchor="middle">Clicks</text>
+
+            <rect id="barConv" x="210" y="78" width="45" height="0" fill="#00b894"/>
+            <text x="232" y="90" fill="#ccc" font-size="9" text-anchor="middle">30% Sales</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>PayPal Payout (Global)</h3>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:8px;">
+          Sirf PayPal ke zariye payout set karein.
+        </p>
+        <div class="input-row">
+          <input type="email" id="paypalInput" class="field" placeholder="your-paypal@example.com" />
+          <button class="primary-btn" id="savePaypalBtn">Save PayPal</button>
+        </div>
+        <p id="savedPaypalText" style="font-size:12.5px;color:#55efc4;margin-top:8px;"></p>
+        <button class="primary-btn" id="withdrawBtn" style="margin-top:10px;width:100%;">
+          Withdraw via PayPal (Confirmed Balance)
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Product Detail Modal -->
+  <div class="modal-backdrop" id="detailModal">
+    <div class="modal">
+      <div class="modal-top">
+        <strong id="detailTitle" style="font-size:16px;"></strong>
+        <button class="icon-btn" id="closeModalBtn" aria-label="Close">✕</button>
+      </div>
+      <div class="gallery-main">
+        <img id="detailMainImg" src="" alt="" />
+      </div>
+      <div class="thumbs" id="detailThumbs"></div>
+      <div style="margin-top:10px;font-size:13.5px;">
+        <div><strong>Company / Network:</strong> <span id="detailCompany" style="color:#74b9ff;"></span></div>
+        <div style="margin-top:4px;"><strong>Price:</strong> <span id="detailPrice" style="color:#ffd166;"></span></div>
+        <p id="detailDesc" style="margin-top:8px;color:#ddd;line-height:1.5;"></p>
+        <div id="detailProsCons" class="pros-cons" style="margin-top:8px;"></div>
+      </div>
+      <div class="actions" style="margin-top:12px;">
+        <a id="detailProgramLink" href="#" target="_blank" rel="noopener noreferrer" class="act-btn">Company Program</a>
+        <a id="detailBuyLink" href="#" target="_blank" rel="noopener noreferrer" class="buy-btn">Buy / Get Link</a>
+        <button class="act-btn" id="detailShareBtn">Share Link</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation (4 Tabs) -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-nav="home"><span class="ico">🏠</span><span>Home</span></button>
+    <button class="nav-btn" data-nav="chat"><span class="ico">💬</span><span>Chat</span></button>
+    <button class="nav-btn" data-nav="bookmark"><span class="ico">🔖</span><span>Bookmark</span></button>
+    <button class="nav-btn" data-nav="profile"><span class="ico">👤</span><span>Profile</span></button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRODUCTS = [
+      {
+        id: "p1", title: "Smart Pocket Wireless Mic", company: "SoundCraft Network",
+        programUrl: "https://example.com/program/soundcraft", buyUrl: "https://example.com/buy/mic",
+        price: "$19", tier: "Low", tags: ["All", "Low", "Trending"],
+        shortDesc: "Mobile creators ke liye halka aur saaf audio mic.",
+        fullDesc: "Short video aur voice recording ke liye plug-and-play wireless mic. Low battery consumption aur clear voice pickup.",
+        pros: "Halka weight, aasan setup", cons: "Heavy studio noise mein simit",
+        priceNum: 19,
+        imgs: [
+          "https://picsum.photos/seed/yas1a/640/400",
+          "https://picsum.photos/seed/yas1b/640/400"
+        ]
+      },
+      {
+        id: "p2", title: "Creator Ring & Desk Stand", company: "StudioGear Hub",
+        programUrl: "https://example.com/program/studiogear", buyUrl: "https://example.com/buy/stand",
+        price: "$39", tier: "Medium", tags: ["All", "Medium", "New"],
+        shortDesc: "Desk aur table par stable phone angle ke liye stand.",
+        fullDesc: "Adjustable height aur fold hone wala stand jo desk par jagah kam leta hai aur phone ko stable rakhta hai.",
+        pros: "Foldable design, mazboot grip", cons: "Bahut bade tablet ke liye nahi",
+        priceNum: 39,
+        imgs: [
+          "https://picsum.photos/seed/yas2a/640/400",
+          "https://picsum.photos/seed/yas2b/640/400"
+        ]
+      },
+      {
+        id: "p3", title: "Dual-Band Creator Router", company: "NetPulse Affiliates",
+        programUrl: "https://example.com/program/netpulse", buyUrl: "https://example.com/buy/router",
+        price: "$89", tier: "High", tags: ["All", "High", "Trending"],
+        shortDesc: "Streaming aur upload ke liye stable dual-band router.",
+        fullDesc: "Ghar ya chhote studio mein lag-free connection aur behtar coverage ke liye designed router.",
+        pros: "Tez speed, stable signal", cons: "Shuruati price thoda zyada",
+        priceNum: 89,
+        imgs: [
+          "https://picsum.photos/seed/yas3a/640/400",
+          "https://picsum.photos/seed/yas3b/640/400"
+        ]
+      },
+      {
+        id: "p4", title: "Fast Power Bank 20000mAh", company: "VoltLink Partner",
+        programUrl: "https://example.com/program/voltlink", buyUrl: "https://example.com/buy/powerbank",
+        price: "$24", tier: "Low", tags: ["All", "Low", "New"],
+        shortDesc: "Lamba safar aur outdoor shooting ke liye backup battery.",
+        fullDesc: "Smartphone ko baar-baar charge karne ke liye compact power bank with safety protection.",
+        pros: "Achha backup, dual output", cons: "Thoda bhari weight",
+        priceNum: 24,
+        imgs: [
+          "https://picsum.photos/seed/yas4a/640/400",
+          "https://picsum.photos/seed/yas4b/640/400"
+        ]
+      },
+      {
+        id: "p5", title: "Ergonomic Creator Keyboard", company: "KeyFlow Network",
+        programUrl: "https://example.com/program/keyflow", buyUrl: "https://example.com/buy/keyboard",
+        price: "$54", tier: "Medium", tags: ["All", "Medium", "Trending"],
+        shortDesc: "Lambi typing aur notes ke liye quiet compact keyboard.",
+        fullDesc: "Comfortable key travel aur multi-device switching ke saath compact keyboard.",
+        pros: "Quiet keys, clean layout", cons: "Numpad nahi hai",
+        priceNum: 54,
+        imgs: [
+          "https://picsum.photos/seed/yas5a/640/400",
+          "https://picsum.photos/seed/yas5b/640/400"
+        ]
+      },
+      {
+        id: "p6", title: "4K Webcam Pro Kit", company: "VisionScale Program",
+        programUrl: "https://example.com/program/visionscale", buyUrl: "https://example.com/buy/webcam",
+        price: "$119", tier: "High", tags: ["All", "High", "New"],
+        shortDesc: "Crisp video calls aur online sessions ke liye camera.",
+        fullDesc: "Auto-focus aur low-light correction ke saath sharp video output dene wala webcam.",
+        pros: "Sharp clarity, auto-focus", cons: "High price bracket",
+        priceNum: 119,
+        imgs: [
+          "https://picsum.photos/seed/yas6a/640/400",
+          "https://picsum.photos/seed/yas6b/640/400"
+        ]
+      }
+    ];
+
+    const ADS = [
+      { title: "Featured Affiliate Offer", text: "Verified partner deals — scroll karte rahein aur naye offers dekhein.", url: "https://example.com/offer1" },
+      { title: "Creator Tools Spotlight", text: "Har 4 product ke baad 1 sponsored slot — clean feed experience.", url: "https://example.com/offer2" }
+    ];
+
+    const state = {
+      tier: "All",
+      search: "",
+      visibleCount: 4,
+      likes: JSON.parse(localStorage.getItem("yas_likes") || "[]"),
+      bookmarks: JSON.parse(localStorage.getItem("yas_bookmarks") || "[]"),
+      chats: JSON.parse(localStorage.getItem("yas_chats") || '[{"sender":"System","text":"YasChat mein aapka swagat hai!"}]'),
+      user: localStorage.getItem("yas_user") || "",
+      paypal: localStorage.getItem("yas_paypal") || "",
+      shares: Number(localStorage.getItem("yas_shares") || "0"),
+      clicks: Number(localStorage.getItem("yas_clicks") || "0"),
+      // Confirmed non-refunded sales items: [{ priceNum: 39 }]
+      confirmedSales: JSON.parse(localStorage.getItem("yas_confirmed_sales") || "[]")
+    };
+
+    const toastEl = document.getElementById("toast");
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(window._t);
+      window._t = setTimeout(() => toastEl.classList.remove("show"), 2200);
+    }
+
+    function getFilteredProducts() {
+      return PRODUCTS.filter(p => {
+        const tierMatch = state.tier === "All" || p.tier === state.tier || p.tags.includes(state.tier);
+        const q = state.search.trim().toLowerCase();
+        const searchMatch = !q ||
+          p.title.toLowerCase().includes(q) ||
+          p.company.toLowerCase().includes(q) ||
+          p.shortDesc.toLowerCase().includes(q);
+        return tierMatch && searchMatch;
+      });
+    }
+
+    function renderFeed() {
+      const feedList = document.getElementById("feedList");
+      const list = getFilteredProducts().slice(0, state.visibleCount);
+      feedList.innerHTML = "";
+
+      if (!list.length) {
+        feedList.innerHTML = `<div class="panel"><p>Koi product nahi mila. Filter ya search reset karein.</p></div>`;
+        document.getElementById("loadMoreBtn").style.display = "none";
+        return;
+      }
+
+      list.forEach((p, idx) => {
+        const isLiked = state.likes.includes(p.id);
+        const isSaved = state.bookmarks.includes(p.id);
+
+        const card = document.createElement("article");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="card-img-wrap" data-open="${p.id}">
+            <span class="tier-badge">${p.tier}</span>
+            <img src="${p.imgs[0]}" alt="${p.title}" loading="lazy" />
+          </div>
+          <div class="card-body">
+            <div class="card-title" data-open="${p.id}">${p.title}</div>
+            <div class="meta-row">
+              <span>Company: <span class="company-tag" data-prog="${p.id}">${p.company}</span></span>
+              <span><strong>Price: ${p.price}</strong></span>
+            </div>
+            <div class="desc-short">${p.shortDesc}</div>
+            <div class="pros-cons">
+              <div><strong>Pros:</strong> ${p.pros}</div>
+              <div><strong>Cons:</strong> ${p.cons}</div>
+            </div>
+            <div class="actions">
+              <button class="act-btn ${isLiked ? "liked" : ""}" data-like="${p.id}">👍 Like</button>
+              <button class="act-btn" data-comment="${p.id}">💬 Comment</button>
+              <button class="act-btn" data-share="${p.id}">↗ Share</button>
+              <button class="act-btn ${isSaved ? "saved" : ""}" data-save="${p.id}">${isSaved ? "Saved" : "Save"}</button>
+              <a class="buy-btn" href="${p.buyUrl}" target="_blank" rel="noopener noreferrer" data-track="${p.id}">Buy</a>
+            </div>
+          </div>
+        `;
+        feedList.appendChild(card);
+
+        // 1 Ad after every 4 products (idx = 3, 7, 11...)
+        if ((idx + 1) % 4 === 0) {
+          const ad = ADS[Math.floor(idx / 4) % ADS.length];
+          const adCard = document.createElement("div");
+          adCard.className = "ad-card";
+          adCard.innerHTML = `
+            <span class="ad-label">Sponsored</span>
+            <div class="ad-title">${ad.title}</div>
+            <div class="ad-text">${ad.text}</div>
+            <a class="act-btn" href="${ad.url}" target="_blank" rel="noopener noreferrer">Visit Offer</a>
+          `;
+          feedList.appendChild(adCard);
+        }
+      });
+
+      const total = getFilteredProducts().length;
+      document.getElementById("loadMoreBtn").style.display = state.visibleCount < total ? "inline-block" : "none";
+    }
+
+    function openDetail(id) {
+      const p = PRODUCTS.find(x => x.id === id);
+      if (!p) return;
+      state.clicks += 1;
+      localStorage.setItem("yas_clicks", String(state.clicks));
+
+      document.getElementById("detailTitle").textContent = p.title;
+      document.getElementById("detailCompany").textContent = p.company;
+      document.getElementById("detailPrice").textContent = p.price;
+      document.getElementById("detailDesc").textContent = p.fullDesc;
+      document.getElementById("detailProsCons").innerHTML = `
+        <div><strong>Pros:</strong> ${p.pros}</div>
+        <div><strong>Cons:</strong> ${p.cons}</div>
+      `;
+      document.getElementById("detailProgramLink").href = p.programUrl;
+      document.getElementById("detailBuyLink").href = p.buyUrl;
+      document.getElementById("detailShareBtn").onclick = () => shareProduct(p);
+
+      const mainImg = document.getElementById("detailMainImg");
+      const thumbs = document.getElementById("detailThumbs");
+      mainImg.src = p.imgs[0];
+      thumbs.innerHTML = "";
+      p.imgs.forEach((src, i) => {
+        const t = document.createElement("img");
+        t.src = src;
+        if (i === 0) t.classList.add("active");
+        t.onclick = () => {
+          mainImg.src = src;
+          thumbs.querySelectorAll("img").forEach(im => im.classList.remove("active"));
+          t.classList.add("active");
+        };
+        thumbs.appendChild(t);
+      });
+
+      document.getElementById("detailModal").classList.add("open");
+      renderProfileStats();
+    }
+
+    function shareProduct(p) {
+      state.shares += 1;
+      localStorage.setItem("yas_shares", String(state.shares));
+      const shareUrl = `${location.origin}${location.pathname}?product=${encodeURIComponent(p.id)}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareUrl).catch(() => {});
+      }
+      showToast(`Link shared: ${p.title}`);
+      renderProfileStats();
+    }
+
+    function renderBookmarks() {
+      const wrap = document.getElementById("bookmarkList");
+      const savedItems = PRODUCTS.filter(p => state.bookmarks.includes(p.id));
+      if (!savedItems.length) {
+        wrap.innerHTML = `<p style="font-size:13px;color:var(--muted);">Abhi koi product save nahi kiya gaya hai.</p>`;
+        return;
+      }
+      wrap.innerHTML = savedItems.map(p => `
+        <div style="padding:8px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div>
+            <strong style="font-size:14px;">${p.title}</strong>
+            <div style="font-size:12px;color:var(--muted);">${p.company} • ${p.price}</div>
+          </div>
+          <button class="act-btn" onclick="openDetail('${p.id}')">Open</button>
+        </div>
+      `).join("");
+    }
+
+    function renderChats() {
+      const box = document.getElementById("chatMessages");
+      box.innerHTML = state.chats.map(m => `
+        <div style="background:#151515;padding:8px 10px;border-radius:8px;margin-bottom:6px;font-size:13px;">
+          <strong style="color:#74b9ff;">${m.sender}:</strong> ${m.text}
+        </div>
+      `).join("");
+    }
+
+    function renderProfileStats() {
+      const confirmedCount = state.confirmedSales.length;
+      // 30% commission only on confirmed non-refunded sales
+      const eligibleBalance = state.confirmedSales.reduce((sum, s) => sum + (Number(s.priceNum || 0) * 0.30), 0);
+
+      document.getElementById("statShared").textContent = String(state.shares);
+      document.getElementById("statClicks").textContent = String(state.clicks);
+      document.getElementById("statConfirmed").textContent = String(confirmedCount);
+      document.getElementById("statBalance").textContent = `$${eligibleBalance.toFixed(2)}`;
+
+      const maxVal = Math.max(1, state.shares, state.clicks, confirmedCount);
+      const maxBarH = 58;
+      const setBar = (id, val) => {
+        const h = Math.round((val / maxVal) * maxBarH);
+        const el = document.getElementById(id);
+        el.setAttribute("height", String(h));
+        el.setAttribute("y", String(78 - h));
+      };
+      setBar("barShare", state.shares);
+      setBar("barClick", state.clicks);
+      setBar("barConv", confirmedCount);
+
+      if (state.user) {
+        document.getElementById("authBox").style.display = "none";
+        document.getElementById("loggedInBox").style.display = "block";
+        document.getElementById("displayUserName").textContent = state.user;
+      } else {
+        document.getElementById("authBox").style.display = "block";
+        document.getElementById("loggedInBox").style.display = "none";
+      }
+
+      document.getElementById("paypalInput").value = state.paypal;
+      document.getElementById("savedPaypalText").textContent = state.paypal ? `Saved PayPal: ${state.paypal}` : "PayPal set nahi hai.";
+    }
+
+    function setTier(tier) {
+      state.tier = tier;
+      state.visibleCount = 4;
+      document.querySelectorAll(".chip").forEach(c => c.classList.toggle("active", c.dataset.tier === tier));
+      document.querySelectorAll("#dotMenu button").forEach(b => b.classList.toggle("active", b.dataset.tier === tier));
+      renderFeed();
+    }
+
+    function switchNav(name) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById(`view-${name}`).classList.add("active");
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.nav === name));
+      document.getElementById("chipsBar").style.display = name === "home" ? "flex" : "none";
+      if (name === "bookmark") renderBookmarks();
+      if (name === "chat") renderChats();
+      if (name === "profile") renderProfileStats();
+    }
+
+    // Event Listeners
+    document.getElementById("menuBtn").onclick = () => {
+      document.getElementById("drawer").classList.add("open");
+      document.getElementById("drawerBackdrop").classList.add("open");
+    };
+    document.getElementById("drawerBackdrop").onclick = () => {
+      document.getElementById("drawer").classList.remove("open");
+      document.getElementById("drawerBackdrop").classList.remove("open");
+    };
+    document.querySelectorAll(".drawer-item").forEach(btn => {
+      btn.onclick = () => {
+        if (btn.dataset.tier) { switchNav("home"); setTier(btn.dataset.tier); }
+        if (btn.dataset.nav) { switchNav(btn.dataset.nav); }
+        document.getElementById("drawer").classList.remove("open");
+        document.getElementById("drawerBackdrop").classList.remove("open");
+      };
+    });
+
+    document.getElementById("searchToggleBtn").onclick = () => {
+      const box = document.getElementById("searchBox");
+      box.classList.toggle("open");
+      if (box.classList.contains("open")) document.getElementById("searchInput").focus();
+    };
+    document.getElementById("searchInput").oninput = (e) => {
+      state.search = e.target.value;
+      renderFeed();
+    };
+
+    document.getElementById("dotBtn").onclick = (e) => {
+      e.stopPropagation();
+      document.getElementById("dotMenu").classList.toggle("open");
+    };
+    document.addEventListener("click", () => document.getElementById("dotMenu").classList.remove("open"));
+    document.querySelectorAll("#dotMenu button").forEach(b => {
+      b.onclick = () => { setTier(b.dataset.tier); switchNav("home"); };
+    });
+    document.querySelectorAll(".chip").forEach(c => {
+      c.onclick = () => setTier(c.dataset.tier);
+    });
+
+    document.getElementById("feedList").addEventListener("click", (e) => {
+      const openId = e.target.closest("[data-open]")?.dataset.open;
+      if (openId) return openDetail(openId);
+
+      const progId = e.target.closest("[data-prog]")?.dataset.prog;
+      if (progId) {
+        const p = PRODUCTS.find(x => x.id === progId);
+        if (p) { state.clicks += 1; localStorage.setItem("yas_clicks", String(state.clicks)); window.open(p.programUrl, "_blank", "noopener"); }
+        return;
+      }
+
+      const likeId = e.target.closest("[data-like]")?.dataset.like;
+      if (likeId) {
+        state.likes = state.likes.includes(likeId) ? state.likes.filter(x => x !== likeId) : [...state.likes, likeId];
+        localStorage.setItem("yas_likes", JSON.stringify(state.likes));
+        return renderFeed();
+      }
+
+      const commentId = e.target.closest("[data-comment]")?.dataset.comment;
+      if (commentId) {
+        const p = PRODUCTS.find(x => x.id === commentId);
+        switchNav("chat");
+        document.getElementById("chatInput").value = `[${p ? p.title : commentId}] `;
+        document.getElementById("chatInput").focus();
+        return;
+      }
+
+      const shareId = e.target.closest("[data-share]")?.dataset.share;
+      if (shareId) {
+        const p = PRODUCTS.find(x => x.id === shareId);
+        if (p) shareProduct(p);
+        return;
+      }
+
+      const saveId = e.target.closest("[data-save]")?.dataset.save;
+      if (saveId) {
+        state.bookmarks = state.bookmarks.includes(saveId) ? state.bookmarks.filter(x => x !== saveId) : [...state.bookmarks, saveId];
+        localStorage.setItem("yas_bookmarks", JSON.stringify(state.bookmarks));
+        renderFeed();
+        showToast("Bookmark updated");
+      }
+
+      const trackId = e.target.closest("[data-track]")?.dataset.track;
+      if (trackId) {
+        state.clicks += 1;
+        localStorage.setItem("yas_clicks", String(state.clicks));
+      }
+    });
+
+    document.getElementById("loadMoreBtn").onclick = () => {
+      state.visibleCount += 4;
+      renderFeed();
+    };
+
+    document.getElementById("closeModalBtn").onclick = () => document.getElementById("detailModal").classList.remove("open");
+    document.getElementById("detailModal").onclick = (e) => {
+      if (e.target.id === "detailModal") e.currentTarget.classList.remove("open");
+    };
+
+    document.querySelectorAll(".nav-btn").forEach(b => {
+      b.onclick = () => switchNav(b.dataset.nav);
+    });
+    document.getElementById("brandHome").onclick = () => switchNav("home");
+
+    document.getElementById("chatSendBtn").onclick = () => {
+      const inp = document.getElementById("chatInput");
+      const txt = inp.value.trim();
+      if (!txt) return;
+      state.chats.push({ sender: state.user || "User", text: txt });
+      localStorage.setItem("yas_chats", JSON.stringify(state.chats));
+      inp.value = "";
+      renderChats();
+    };
+
+    document.getElementById("loginBtn").onclick = () => {
+      const name = document.getElementById("userNameInput").value.trim();
+      if (!name) return showToast("Naam likhein");
+      state.user = name;
+      localStorage.setItem("yas_user", name);
+      renderProfileStats();
+      showToast("Login ho gaya");
+    };
+    document.getElementById("logoutBtn").onclick = () => {
+      state.user = "";
+      localStorage.removeItem("yas_user");
+      renderProfileStats();
+    };
+
+    document.getElementById("savePaypalBtn").onclick = () => {
+      const mail = document.getElementById("paypalInput").value.trim();
+      if (!mail || !mail.includes("@")) return showToast("Sahi PayPal email likhein");
+      state.paypal = mail;
+      localStorage.setItem("yas_paypal", mail);
+      renderProfileStats();
+      showToast("PayPal save ho gaya");
+    };
+
+    document.getElementById("withdrawBtn").onclick = () => {
+      const bal = state.confirmedSales.reduce((sum, s) => sum + (Number(s.priceNum || 0) * 0.30), 0);
+      if (!state.paypal) return showToast("Pehle PayPal email save karein");
+      if (bal <= 0) return showToast("Abhi confirmed non-refunded 30% balance $0.00 hai");
+      showToast(`PayPal (${state.paypal}) ke liye $${bal.toFixed(2)} payout request ready`);
+    };
+
+    // Initial Render
+    renderFeed();
+    renderProfileStats();
+  </script>
+</body>
+</html>

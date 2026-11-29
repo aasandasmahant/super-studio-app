@@ -1,0 +1,10 @@
+{
+  "paypalEmail": "",
+  "stats": {
+    "sharedLinks": 0,
+    "linkClicks": 0,
+    "confirmedSales": 0,
+    "eligibleBalance": 0
+  },
+  "purchases": []
+}
