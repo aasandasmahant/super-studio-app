@@ -1,72 +1,125 @@
 const express = require('express');
-const { paymentState, createTransaction, createRefund } = require('../models/PaymentAdmin');
-
 const router = express.Router();
-const crypto = require('crypto');
-function requireAdminAccess(req, res, next) {
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('Cache-Control', 'no-store');
-  const expected = (process.env.ADMIN_KEY || 'ChangeMe123').trim();
-  const hKey = String(req.headers['x-admin-key'] || '').trim();
-  const auth = String(req.headers.authorization || '').trim();
-  const bKey = auth.toLowerCase().startsWith('bearer ') ? auth.slice(7).trim() : '';
-  const provided = hKey || bKey;
-  const a = Buffer.from(provided);
-  const b = Buffer.from(expected);
-  if (a.length === 0 || a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
-    return res.status(401).json({ ok: false, error: 'Unauthorized: admin access denied' });
+
+function getPaymentState() {
+  if (typeof paymentState !== 'undefined' && paymentState && typeof paymentState === 'object') {
+    return paymentState;
   }
-  return next();
+  return {
+    transactions: [],
+    commissions: [],
+    referrals: [],
+    payouts: [],
+    refunds: [],
+    auditLogs: []
+  };
 }
 
-router.use(requireAdminAccess);
+function logPaymentAudit(st, action, details = {}) {
+  if (!st) return;
+  if (!Array.isArray(st.auditLogs)) {
+    st.auditLogs = [];
+  }
+  st.auditLogs.unshift({
+    id: 'pay_log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+    action,
+    details,
+    createdAt: new Date().toISOString()
+  });
+}
 
 router.get('/summary', (req, res) => {
-  const totalVolume = paymentState.transactions.reduce((sum, t) => sum + Number(t.amount || 0), 0);
-  const totalCommission = paymentState.transactions.reduce((sum, t) => sum + Number(t.commission || 0), 0);
+  const st = getPaymentState();
+  const transactions = Array.isArray(st.transactions) ? st.transactions : [];
+  const commissions = Array.isArray(st.commissions) ? st.commissions : [];
+  const referrals = Array.isArray(st.referrals) ? st.referrals : [];
+  const payouts = Array.isArray(st.payouts) ? st.payouts : [];
+  const refunds = Array.isArray(st.refunds) ? st.refunds : [];
+
+  const totalVolume = transactions.reduce((sum, t) => sum + (Number(t && t.amount) || 0), 0);
+  const totalCommission = commissions.reduce((sum, c) => sum + (Number(c && c.amount) || 0), 0);
+  const totalPayouts = payouts.reduce((sum, p) => sum + (Number(p && p.amount) || 0), 0);
+  const totalRefunds = refunds.reduce((sum, r) => sum + (Number(r && r.amount) || 0), 0);
+
   res.json({
     ok: true,
-    stage: 4,
-    gateway: paymentState.gateway,
-    totals: {
-      transactionsCount: paymentState.transactions.length,
-      refundsCount: paymentState.refunds.length,
+    summary: {
+      transactionsCount: transactions.length,
+      commissionsCount: commissions.length,
+      referralsCount: referrals.length,
+      payoutsCount: payouts.length,
+      refundsCount: refunds.length,
       totalVolume,
-      totalCommission
+      totalCommission,
+      totalPayouts,
+      totalRefunds
     }
   });
 });
 
-router.patch('/gateway', (req, res) => {
-  const { provider, mode, enabled, defaultCommissionPercent } = req.body || {};
-  if (typeof provider === 'string' && provider.trim()) paymentState.gateway.provider = provider.trim();
-  if (mode === 'sandbox' || mode === 'live') paymentState.gateway.mode = mode;
-  if (typeof enabled === 'boolean') paymentState.gateway.enabled = enabled;
-  if (typeof defaultCommissionPercent === 'number' && defaultCommissionPercent >= 0 && defaultCommissionPercent <= 100) {
-    paymentState.gateway.defaultCommissionPercent = defaultCommissionPercent;
-  }
-  res.json({ ok: true, gateway: paymentState.gateway });
+router.get('/transactions', (req, res) => {
+  const st = getPaymentState();
+  const transactions = Array.isArray(st.transactions) ? st.transactions : [];
+  const statusFilter = String(req.query.status || '').trim().toLowerCase();
+  const list = statusFilter
+    ? transactions.filter((t) => String((t && t.status) || '').toLowerCase() === statusFilter)
+    : transactions;
+  res.json({ ok: true, count: list.length, transactions: list });
 });
 
-router.post('/transactions', (req, res) => {
-  const { amount, currency, userId, commissionPercent } = req.body || {};
-  if (typeof amount !== 'number' || Number.isNaN(amount) || amount <= 0) {
-    return res.status(400).json({ ok: false, error: 'Valid positive amount is required' });
-  }
-  const tx = createTransaction({ amount, currency, userId, commissionPercent });
-  res.status(201).json({ ok: true, transaction: tx });
+router.get('/commissions', (req, res) => {
+  const st = getPaymentState();
+  const commissions = Array.isArray(st.commissions) ? st.commissions : [];
+  const referrals = Array.isArray(st.referrals) ? st.referrals : [];
+  res.json({
+    ok: true,
+    commissionsCount: commissions.length,
+    referralsCount: referrals.length,
+    commissions,
+    referrals
+  });
 });
 
-router.post('/refunds', (req, res) => {
-  const { transactionId, reason } = req.body || {};
-  if (!transactionId) {
-    return res.status(400).json({ ok: false, error: 'transactionId is required' });
+router.get('/payouts', (req, res) => {
+  const st = getPaymentState();
+  const payouts = Array.isArray(st.payouts) ? st.payouts : [];
+  res.json({ ok: true, count: payouts.length, payouts });
+});
+
+router.post('/payouts', (req, res) => {
+  const body = req.body || {};
+  const userId = String(body.userId || '').trim();
+  const amount = Number(body.amount);
+  if (!userId || !Number.isFinite(amount) || amount <= 0) {
+    return res.status(400).json({ ok: false, error: 'valid userId and positive amount are required' });
   }
-  const refund = createRefund({ transactionId, reason });
-  if (!refund) {
-    return res.status(404).json({ ok: false, error: 'Transaction not found' });
+  const st = getPaymentState();
+  if (!Array.isArray(st.payouts)) {
+    st.payouts = [];
   }
-  res.status(201).json({ ok: true, refund });
+  const payout = {
+    id: 'po_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+    userId,
+    amount,
+    method: String(body.method || 'manual').trim(),
+    status: String(body.status || 'pending').trim(),
+    createdAt: new Date().toISOString()
+  };
+  st.payouts.unshift(payout);
+  logPaymentAudit(st, 'CREATE_PAYOUT', { payoutId: payout.id, userId, amount });
+  res.status(201).json({ ok: true, payout, payoutsCount: st.payouts.length });
+});
+
+router.get('/refunds', (req, res) => {
+  const st = getPaymentState();
+  const refunds = Array.isArray(st.refunds) ? st.refunds : [];
+  res.json({ ok: true, count: refunds.length, refunds });
+});
+
+router.get('/audit-logs', (req, res) => {
+  const st = getPaymentState();
+  const auditLogs = Array.isArray(st.auditLogs) ? st.auditLogs : [];
+  res.json({ ok: true, count: auditLogs.length, auditLogs });
 });
 
 module.exports = router;
