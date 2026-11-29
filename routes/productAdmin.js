@@ -3,12 +3,14 @@ const router = express.Router();
 
 function getProductState() {
   if (typeof productState !== 'undefined' && productState && typeof productState === 'object') {
+    if (!Array.isArray(productState.ads)) productState.ads = [];
     return productState;
   }
   return {
     products: [],
     reviews: [],
-    reports: []
+    reports: [],
+    ads: []
   };
 }
 
@@ -122,6 +124,59 @@ router.get('/reports', (req, res) => {
     reports,
     reviews
   });
+});
+
+router.get('/ads', (req, res) => {
+  const st = getProductState();
+  const ads = Array.isArray(st.ads) ? st.ads : [];
+  res.json({ ok: true, count: ads.length, ads });
+});
+
+router.post('/ads', (req, res) => {
+  const body = req.body || {};
+  const title = String(body.title || body.name || '').trim();
+  if (!title) {
+    return res.status(400).json({ ok: false, error: 'ad title is required' });
+  }
+  const st = getProductState();
+  if (!Array.isArray(st.ads)) {
+    st.ads = [];
+  }
+  const ad = {
+    id: 'ad_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+    title,
+    placement: String(body.placement || 'product_discovery').trim(),
+    targetUrl: body.targetUrl ? String(body.targetUrl).trim() : null,
+    enabled: body.enabled !== false,
+    ownerControlled: true,
+    createdAt: new Date().toISOString()
+  };
+  st.ads.unshift(ad);
+  res.status(201).json({ ok: true, ad, adsCount: st.ads.length });
+});
+
+router.patch('/ads/:id', (req, res) => {
+  const id = String(req.params.id || '').trim();
+  const body = req.body || {};
+  const st = getProductState();
+  if (!Array.isArray(st.ads)) {
+    return res.status(404).json({ ok: false, error: 'ads list not initialized' });
+  }
+  const target = st.ads.find((a) => a && String(a.id || '') === id);
+  if (!target) {
+    return res.status(404).json({ ok: false, error: 'ad not found' });
+  }
+  if (typeof body.enabled === 'boolean') {
+    target.enabled = body.enabled;
+  }
+  if (body.placement) {
+    target.placement = String(body.placement).trim();
+  }
+  if (body.targetUrl !== undefined) {
+    target.targetUrl = body.targetUrl ? String(body.targetUrl).trim() : null;
+  }
+  target.updatedAt = new Date().toISOString();
+  res.json({ ok: true, ad: target });
 });
 
 module.exports = router;
