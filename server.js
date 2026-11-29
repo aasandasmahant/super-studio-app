@@ -1,3 +1,28 @@
+
+// Load local .env if present without external dependency
+(function loadLocalEnv() {
+  const fsMod = require('fs');
+  const pathMod = require('path');
+  const envPath = pathMod.join(__dirname, '.env');
+  if (fsMod.existsSync(envPath)) {
+    const lines = fsMod.readFileSync(envPath, 'utf8').split(/\r?\n/);
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) continue;
+      const eqIdx = trimmed.indexOf('=');
+      if (eqIdx === -1) continue;
+      const k = trimmed.slice(0, eqIdx).trim();
+      let v = trimmed.slice(eqIdx + 1).trim();
+      if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
+        v = v.slice(1, -1);
+      }
+      if (!(k in process.env)) {
+        process.env[k] = v;
+      }
+    }
+  }
+})();
+
 require('dotenv').config();
 const express = require('express');
 const crypto = require('crypto');
@@ -100,6 +125,23 @@ app.use('/api/auth', require('./routes/adminAuth'));
 app.use('/api/support', require('./routes/supportAdmin'));
 app.use('/api/products', require('./routes/productAdmin'));
 app.use('/api/product-engine', require('./routes/productFallbackEngine'));
+// Masked environment secret status check (never exposes raw secrets)
+app.get('/api/product-engine/secrets-status', (req, res) => {
+  const { getMaskedSecretStatus } = require('./utils/secretsStore');
+  const status = getMaskedSecretStatus([
+    'SHAREASALE_API_KEY',
+    'CLICKBANK_API_KEY',
+    'YOUTUBE_API_KEY',
+    'REDDIT_CLIENT_ID',
+    'REDDIT_CLIENT_SECRET',
+    'QUORA_API_KEY',
+    'AD_NETWORK_KEY_1',
+    'AD_NETWORK_KEY_2'
+  ]);
+  res.json({ ok: true, secrets: status });
+});
+
+
 app.listen(PORT, '127.0.0.1', () => {
   console.log(`Stage 1 server running at ${parsedBaseUrl.origin}`);
 });
