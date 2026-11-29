@@ -171,4 +171,63 @@ router.post('/refunds', (req, res) => {
   res.status(201).json({ ok: true, refund, refundsCount: st.refunds.length });
 });
 
+router.get('/methods', (req, res) => {
+  const st = getPaymentState();
+  const transactions = Array.isArray(st.transactions) ? st.transactions : [];
+  const methodsMap = {};
+  transactions.forEach((t) => {
+    const m = String((t && (t.method || t.paymentMethod)) || 'unknown').toLowerCase();
+    methodsMap[m] = (methodsMap[m] || 0) + 1;
+  });
+  const methods = Object.keys(methodsMap).map((name) => ({ name, count: methodsMap[name], enabled: true }));
+  res.json({ ok: true, count: methods.length, methods });
+});
+
+router.get('/reports', (req, res) => {
+  const st = getPaymentState();
+  const transactions = Array.isArray(st.transactions) ? st.transactions : [];
+  const commissions = Array.isArray(st.commissions) ? st.commissions : [];
+  const payouts = Array.isArray(st.payouts) ? st.payouts : [];
+  const refunds = Array.isArray(st.refunds) ? st.refunds : [];
+
+  const volume = transactions.reduce((s, t) => s + (Number(t && t.amount) || 0), 0);
+  const commissionTotal = commissions.reduce((s, c) => s + (Number(c && c.amount) || 0), 0);
+  const payoutTotal = payouts.reduce((s, p) => s + (Number(p && p.amount) || 0), 0);
+  const refundTotal = refunds.reduce((s, r) => s + (Number(r && r.amount) || 0), 0);
+  const netSettled = volume - refundTotal - payoutTotal;
+
+  res.json({
+    ok: true,
+    report: {
+      volume,
+      commissionTotal,
+      payoutTotal,
+      refundTotal,
+      netSettled,
+      generatedAt: new Date().toISOString()
+    }
+  });
+});
+
+router.patch('/payouts/:id', (req, res) => {
+  const id = String(req.params.id || '').trim();
+  const nextStatus = String((req.body && req.body.status) || '').trim().toLowerCase();
+  const allowed = ['pending', 'approved', 'paid', 'rejected'];
+  if (!id || !allowed.includes(nextStatus)) {
+    return res.status(400).json({ ok: false, error: 'valid payout id and status required' });
+  }
+  const st = getPaymentState();
+  if (!Array.isArray(st.payouts)) {
+    return res.status(404).json({ ok: false, error: 'payouts list not initialized' });
+  }
+  const target = st.payouts.find((p) => p && String(p.id || '') === id);
+  if (!target) {
+    return res.status(404).json({ ok: false, error: 'payout not found' });
+  }
+  target.status = nextStatus;
+  target.updatedAt = new Date().toISOString();
+  logPaymentAudit(st, 'UPDATE_PAYOUT_STATUS', { payoutId: id, status: nextStatus });
+  res.json({ ok: true, payout: target });
+});
+
 module.exports = router;
