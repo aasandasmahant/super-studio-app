@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>YasChat</title>
+  <title>Super Studio — Product Discovery</title>
   <style>
     :root { --bg:#0f0f11; --card:#18181b; --card2:#222226; --text:#f4f4f5; --muted:#a1a1aa; --line:#27272a; --accent:#ff2b55; --ok:#10b981; }
     * { box-sizing:border-box; margin:0; padding:0; }
@@ -73,7 +73,7 @@
   <header class="topbar">
     <div class="top-left">
       <button class="icon-btn" id="menuBtn" aria-label="Menu">☰</button>
-      <div class="brand"><span class="logo-box">Y</span><span>YasChat</span></div>
+      <div class="brand"><span class="logo-box">Y</span><span>Super Studio</span></div>
     </div>
     <div class="top-right">
       <button class="icon-btn" id="searchToggle" aria-label="Search">🔍</button>
@@ -102,7 +102,7 @@
 
   <div class="drawer-backdrop" id="drawerBackdrop">
     <aside class="drawer" id="drawer">
-      <h3>YasChat Menu</h3>
+      <h3>Super Studio Menu</h3>
       <button data-nav="home">🏠 Home Feed</button>
       <button data-cat="Health & Ayurveda">🌿 Health & Ayurveda / Jadi-Buti</button>
       <button data-price="low">💵 Low Price Products</button>
@@ -114,7 +114,7 @@
       <div class="sep"></div>
       <button data-info="privacy">🔒 Privacy Policy</button>
       <button data-info="terms">📄 Terms & Conditions</button>
-      <button data-info="about">ℹ️ About YasChat</button>
+      <button data-info="about">ℹ️ About Super Studio</button>
       <button data-info="disclaimer">⚠️ Disclaimer</button>
       <button data-info="settings">⚙️ Settings</button>
       <button id="drawerAuthBtn">🔑 Login / Logout</button>
@@ -141,78 +141,14 @@
       "Tools & Garden", "Software & Digital"
     ];
 
-    const PRODUCTS = [
-      {
-        id: "p1", title: "Pure Himalayan Shilajit & Ashwagandha Resin", category: "Health & Ayurveda",
-        priceTier: "medium", price: 29, timeframe: "month", trendingScore: 96,
-        company: "VedHerb Wellness", programUrl: "https://example.com/program/vedherb",
-        buyUrl: "https://example.com/buy/shilajit-ashwagandha",
-        images: ["https://images.unsplash.com/photo-1615485290382-441e4d049cb5?w=800&auto=format&fit=crop"],
-        shortDesc: "Daily stamina aur stress balance ke liye traditional ayurvedic blend.",
-        fullDesc: "Shuddha resin aur herbal extract formulation. Kisi bhi naye supplement ya jadi-buti se pehle doctor ya vaidya se salah zaroor lein.",
-        pros: "Natural ingredients, easy daily dose", cons: "Doctor ki salah zaroori, sabhi ke liye ek jaisa asar nahi"
-      },
-      {
-        id: "p2", title: "Smart Pocket Wireless Mic", category: "Audio & Studio Gear",
-        priceTier: "low", price: 19, timeframe: "week", trendingScore: 92,
-        company: "SoundCraft Network", programUrl: "https://example.com/program/soundcraft",
-        buyUrl: "https://example.com/buy/pocket-mic",
-        images: ["https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=800&auto=format&fit=crop"],
-        shortDesc: "Mobile creators ke liye halka aur saaf audio mic.",
-        fullDesc: "Plug-and-play wireless audio setup jo reels, voice notes aur outdoor recording ke liye handy hai.",
-        pros: "Halka weight, aasan setup", cons: "Heavy studio noise mein simit"
-      },
-      {
-        id: "p3", title: "Triphala & Giloy Herbal Wellness Pack", category: "Health & Ayurveda",
-        priceTier: "low", price: 14, timeframe: "month", trendingScore: 88,
-        company: "Prakriti Roots", programUrl: "https://example.com/program/prakriti",
-        buyUrl: "https://example.com/buy/triphala-giloy",
-        images: ["https://images.unsplash.com/photo-1540420773420-3366772f4999?w=800&auto=format&fit=crop"],
-        shortDesc: "Daily digestion aur herbal routine ke liye classic combination.",
-        fullDesc: "Ayurvedic routine mein istemal hone wale herbs. Bimari ke ilaj ka daava nahi; doctor/vaidya ki salah se lein.",
-        pros: "Budget friendly, traditional formula", cons: "Taste kadwa, medical salah aavashyak"
-      },
-      {
-        id: "p4", title: "Portable Creator Ring & Desk Stand", category: "Electronics & Gadgets",
-        priceTier: "high", price: 79, timeframe: "week", trendingScore: 95,
-        company: "Lumina Gear", programUrl: "https://example.com/program/lumina",
-        buyUrl: "https://example.com/buy/ring-stand",
-        images: ["https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=800&auto=format&fit=crop"],
-        shortDesc: "Adjustable lighting aur sturdy mount short-form shooting ke liye.",
-        fullDesc: "Multiple color temperature modes aur foldable stand jo ghar ya studio mein stable framing deta hai.",
-        pros: "Strong build, smooth light control", cons: "Thoda heavy travel ke liye"
-      },
-      {
-        id: "p5", title: "Digital Affiliate Funnel & Analytics Kit", category: "Software & Digital",
-        priceTier: "high", price: 99, timeframe: "month", trendingScore: 91,
-        company: "CreatorStack Global", programUrl: "https://example.com/program/creatorstack",
-        buyUrl: "https://example.com/buy/funnel-kit",
-        images: ["https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&auto=format&fit=crop"],
-        shortDesc: "Link tracking, landing pages aur campaign notes ke liye digital toolkit.",
-        fullDesc: "Digital license aur templates jo affiliate creators ko links aur conversions organize karne mein madad dete hain.",
-        pros: "Instant digital access, ready templates", cons: "Practice aur testing mein samay lagta hai"
-      },
-      {
-        id: "p6", title: "Everyday Cotton Crew Tee", category: "Fashion",
-        priceTier: "low", price: 15, timeframe: "week", trendingScore: 84,
-        company: "UrbanWeave Apparel", programUrl: "https://example.com/program/urbanweave",
-        buyUrl: "https://example.com/buy/crew-tee",
-        images: ["https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800&auto=format&fit=crop"],
-        shortDesc: "Breathable cotton fabric daily wear aur casual outings ke liye.",
-        fullDesc: "Soft stitched neckline aur comfortable fit jo garmi aur normal weather mein roz pehne layak hai.",
-        pros: "Comfortable fabric, versatile colors", cons: "Dark colors pehli wash mein check karein"
-      }
-    ];
+    let PRODUCTS = [];
 
-    const SPONSORED = [
-      { id: "sp1", title: "YasChat Creator & Affiliate Partner Slot", company: "YasChat Sponsor Network", desc: "Har 4 product ke baad sponsored banner slot — verified partner offers aur global campaigns ke liye.", url: "#profile" },
-      { id: "sp2", title: "Global PayPal Payout & 30% Confirmed Sale Rule", company: "YasChat Rewards", desc: "Sirf confirmed non-refunded purchase par 30% commission. Payout keval PayPal ke madhyam se.", url: "#profile" }
-    ];
+    const SPONSORED = [];
 
     const INFO_TEXT = {
-      privacy: { title: "Privacy Policy", body: "YasChat aapke dwara di gayi profile jaankari (naam, PayPal email) aur link share/click/confirmed sale stats ko platform chalane aur payout hisaab ke liye use karta hai. Aapke data ko bina zaroorat becha nahi jata." },
+      privacy: { title: "Privacy Policy", body: "Super Studio aapke dwara di gayi profile jaankari (naam, PayPal email) aur link share/click/confirmed sale stats ko platform chalane aur payout hisaab ke liye use karta hai. Aapke data ko bina zaroorat becha nahi jata." },
       terms: { title: "Terms & Conditions", body: "1. Har product alag company ya affiliate program se juda hota hai.\n2. Share kiye gaye link se safal kharidari aur refund wapas na aane (non-refunded confirmed purchase) par hi 30% commission manya hoga.\n3. Refund ya cancelled order par commission nahi milega." },
-      about: { title: "About YasChat", body: "YasChat ek community, chat aur product discovery platform hai jahan users alag-alag categories ke products dekh sakte hain, share kar sakte hain, aur confirmed non-refunded sales par 30% commission kama sakte hain." },
+      about: { title: "About Super Studio", body: "Super Studio ek community, chat aur product discovery platform hai jahan users alag-alag categories ke products dekh sakte hain, share kar sakte hain, aur confirmed non-refunded sales par 30% commission kama sakte hain." },
       disclaimer: { title: "Disclaimer", body: "External store links aur affiliate offers par prices/availability badal sakti hain.\n\nHealth / Ayurveda / Jadi-Buti: Koi bhi ayurvedic, herbal ya health product kisi bimari ke pakka ilaj ka daava nahi karta. Kisi bhi dawai, supplement ya jadi-buti ke istemal se pehle qualified doctor ya vaidya se salah zaroor lein." },
       settings: { title: "Settings", body: "Yahan se aap apna account role, PayPal payout email, bookmarks aur local UI state manage kar sakte hain. Commission rule: 30% sirf confirmed non-refunded purchase par, payout sirf PayPal se." }
     };
@@ -229,10 +165,32 @@
       bookmarks: {},
       comments: {},
       stats: { sharedLinks: 0, linkClicks: 0, confirmedSales: 0, eligibleBalance: 0, series: [] },
-      chatMessages: [{ sender: "YasChat", text: "Namaste! Kisi product, category, Health/Ayurveda niyam ya 30% commission ke baare mein poochein." }]
+      chatMessages: [{ sender: "Super Studio", text: "Namaste! Kisi product, category, Health/Ayurveda niyam ya 30% commission ke baare mein poochein." }]
     };
 
     const $ = (id) => document.getElementById(id);
+    const catalogState = { loading: true, connected: false, error: "" };
+    function escapeHTML(value) { return String(value == null ? "" : value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").split(String.fromCharCode(34)).join("&quot;"); }
+    function safeExternalUrl(value) { try { const u = new URL(String(value || "")); return (u.protocol === "http:" || u.protocol === "https:") ? u.href : ""; } catch (_) { return ""; } }
+    function normalizeCatalogProduct(p) {
+      const price = Number(p.price || 0) || 0;
+      const rawImages = Array.isArray(p.images) ? p.images : [];
+      return { id: escapeHTML(p.id || ""), title: escapeHTML(p.title || ""), category: escapeHTML(p.category || "Other"),
+        price, currency: escapeHTML(p.currency || "INR"), priceTier: escapeHTML(p.priceTier || (price <= 1000 ? "low" : price <= 10000 ? "medium" : "high")),
+        timeframe: escapeHTML(p.timeframe || "all"), trendingScore: Number(p.trendingScore || 0) || 0, company: escapeHTML(p.company || "Not specified"),
+        programUrl: safeExternalUrl(p.programUrl), buyUrl: safeExternalUrl(p.buyUrl), images: rawImages.map(safeExternalUrl).filter(Boolean),
+        shortDesc: escapeHTML(p.shortDesc || ""), fullDesc: escapeHTML(p.fullDesc || ""), pros: escapeHTML(p.pros || ""), cons: escapeHTML(p.cons || "") };
+    }
+    async function loadCatalog() {
+      catalogState.loading = true; catalogState.error = "";
+      try { const response = await fetch("/api/catalog"); const data = await response.json();
+        if (!response.ok || !data.ok) throw new Error(data.message || "Product database is not connected.");
+        PRODUCTS = (Array.isArray(data.products) ? data.products : []).map(normalizeCatalogProduct);
+        PRODUCTS.forEach(p => { if (p.category && !CATEGORIES.includes(p.category)) CATEGORIES.push(p.category); });
+        catalogState.connected = true;
+      } catch (error) { PRODUCTS = []; catalogState.connected = false; catalogState.error = error.message || "Product catalog is unavailable."; }
+      finally { catalogState.loading = false; render(); }
+    }
 
     async function syncSession() {
       try {
@@ -314,7 +272,7 @@
         <div class="procon"><strong>Company / Program:</strong> <a class="company-link" href="${p.programUrl}" target="_blank" rel="noopener">${p.company}</a></div>
         <div class="note-warn">30% commission sirf confirmed non-refunded kharidari par manya hai. Health/Ayurveda products par doctor/vaidya salah zaroori hai.</div>
         <div class="row-flex">
-          <a class="btn btn-primary" href="${p.buyUrl}" target="_blank" rel="noopener">Buy Product ($${p.price})</a>
+          ${p.buyUrl ? `<a class="btn btn-primary" href="${p.buyUrl}" target="_blank" rel="noopener noreferrer">Buy Product (${p.currency} ${p.price})</a>` : `<span class="note-warn">Affiliate purchase link will be connected later.</span>`}
           <button class="btn" id="detailShareBtn">Share Link</button>
         </div>
         <div style="border-top:1px solid var(--line);padding-top:10px;">
@@ -343,7 +301,11 @@
     function renderHome() {
       const list = filteredProducts();
       if (!list.length) {
-        return `<div class="card"><div class="card-body"><div class="title">Koi product nahi mila</div><div class="desc">Filter ya search badal kar dekhein.</div></div></div>`;
+        let message = "Koi product nahi mila. Search ya filter badal kar dekhein.";
+        if (catalogState.loading) message = "Product database se catalog load ho raha hai...";
+        else if (!catalogState.connected) message = "Product database abhi connect nahi hai. Hosting mein MongoDB connection configure karein.";
+        else if (PRODUCTS.length === 0) message = "Database mein abhi koi product record nahi mila. Affiliate API baad mein jodne ke liye platform taiyar hai.";
+        return '<div class="card"><div class="card-body"><div class="title">Product Catalog</div><div class="desc">' + escapeHTML(message) + '</div><div class="desc" style="margin-top:8px;">Source: MangoTV MongoDB · Read-only Product Collection · No video feed</div></div></div>';
       }
       let out = "";
       let spIdx = 0;
@@ -355,7 +317,7 @@
           <article class="card" data-pid="${p.id}">
             <div class="media-box">
               <span class="badge">${p.priceTier.toUpperCase()} • ${p.category}</span>
-              <img src="${p.images[0]}" alt="${p.title}" data-open="${p.id}" />
+              ${p.images[0] ? `<img src="${p.images[0]}" alt="${p.title}" data-open="${p.id}" />` : `<div style="height:170px;display:grid;place-items:center;color:var(--muted);">Product image not provided</div>`}
             </div>
             <div class="card-body">
               <div class="title" data-open="${p.id}">${p.title}</div>
@@ -371,7 +333,7 @@
                 <button class="btn" data-share="${p.id}">↗ Share</button>
                 <button class="btn" data-save="${p.id}">${saved ? "Saved" : "Save"}</button>
               </div>
-              <div><a class="btn btn-primary" href="${p.buyUrl}" target="_blank" rel="noopener">Buy</a></div>
+              <div>${p.buyUrl ? `<a class="btn btn-primary" href="${p.buyUrl}" target="_blank" rel="noopener noreferrer">Buy</a>` : `<span class="note-warn">Affiliate link will be added later.</span>`}</div>
             </div>
           </article>
         `;
@@ -397,7 +359,7 @@
       return `
         <div class="card">
           <div class="card-body">
-            <div class="title">YasChat Community & Help</div>
+            <div class="title">Super Studio Community & Help</div>
             <div class="desc">Products, Health/Ayurveda salah note, aur 30% non-refunded commission ke baare mein baat karein.</div>
             <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px;">
               ${state.chatMessages.map(m => `<div class="procon"><strong>${m.sender}:</strong> ${m.text}</div>`).join("")}
@@ -528,7 +490,7 @@
           const txt = $("chatInput").value.trim();
           if (!txt) return;
           state.chatMessages.push({ sender: state.user.name, text: txt });
-          state.chatMessages.push({ sender: "YasChat", text: "Aapka message mil gaya. 30% commission keval non-refunded confirmed purchase par milta hai." });
+          state.chatMessages.push({ sender: "Super Studio", text: "Aapka message mil gaya. 30% commission keval non-refunded confirmed purchase par milta hai." });
           render();
         };
       }
@@ -671,6 +633,7 @@
     });
 
     render();
+    loadCatalog();
     syncSession();
   </script>
 </body>
