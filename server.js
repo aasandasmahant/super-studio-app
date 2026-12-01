@@ -121,11 +121,12 @@ app.use((err, req, res, next) => {
   res.status(500).json({ ok: false, error: 'Internal server error' });
 });
 
-const server = 
 // Mounted admin, auth, and product fallback routes
 app.use('/api/auth', require('./routes/adminAuth'));
 app.use('/api/support', require('./routes/supportAdmin'));
 app.use('/api/products', require('./routes/productAdmin'));
+app.use('/api/catalog', require('./routes/catalog'));
+app.use('/api/research', require('./routes/researchSources'));
 app.use('/api/product-engine', require('./routes/productFallbackEngine'));
 // Masked environment secret status check (never exposes raw secrets)
 app.get('/api/product-engine/secrets-status', (req, res) => {
@@ -256,8 +257,13 @@ if (typeof app !== "undefined") {
   });
 }
 
-app.listen(PORT, '127.0.0.1', () => {
-  console.log(`Stage 1 server running at ${parsedBaseUrl.origin}`);
+const { connectDatabase } = require('./config/db');
+connectDatabase()
+  .then((status) => console.log(status.connected ? `MongoDB connected: ${status.database}` : `MongoDB not connected: ${status.reason}`))
+  .catch((error) => console.error('MongoDB connection failed; app remains available for health/admin setup:', error.message));
+
+const server = app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Super Studio server listening on port ${PORT}`);
 });
 
 if (require.main === module && process.argv.includes('--self-test')) {
