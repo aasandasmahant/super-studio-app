@@ -337,7 +337,7 @@
             </div>
           </article>
         `;
-        if ((idx + 1) % 4 === 0) {
+        if (SPONSORED.length && (idx + 1) % 4 === 0) {
           const sp = SPONSORED[spIdx % SPONSORED.length];
           spIdx += 1;
           out += `
