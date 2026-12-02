@@ -1,0 +1,43 @@
+<!-- Existing home screen layout/CSS untouched; call showPayPalAlert(msg) or triggerPayPalCheckout() -->
+<script>
+window.showPayPalAlert = function(message) {
+  let box = document.getElementById("paypal-toast-alert");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "paypal-toast-alert";
+    box.style.cssText =
+      "position:fixed;bottom:16px;right:16px;z-index:99999;max-width:320px;" +
+      "background:#111827;color:#ffffff;padding:12px 14px;border-radius:8px;" +
+      "box-shadow:0 6px 20px rgba(0,0,0,0.25);font-size:14px;display:none;";
+    document.body.appendChild(box);
+  }
+  box.textContent = message;
+  box.style.display = "block";
+  clearTimeout(window.__paypalAlertTimer);
+  window.__paypalAlertTimer = setTimeout(() => {
+    box.style.display = "none";
+  }, 5000);
+};
+
+window.triggerPayPalCheckout = async function(amount = "10.00", currency = "USD", note = "Payment") {
+  try {
+    const res = await fetch("/api/paypal/create-order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ amount, currency, note })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      window.showPayPalAlert("PayPal Error: " + (data.message || "Order failed"));
+      return null;
+    }
+    window.showPayPalAlert("PayPal Order Ready: " + data.id);
+    return data.id;
+  } catch (e) {
+    window.showPayPalAlert("PayPal Network Error: " + e.message);
+    return null;
+  }
+};
+</script>
+
+<script src="/yaschat-live.js?v=4"></script>

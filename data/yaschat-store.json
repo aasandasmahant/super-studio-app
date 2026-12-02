@@ -1,8 +1,8 @@
 {
   "paypalEmail": "",
   "stats": {
-    "sharedLinks": 0,
-    "linkClicks": 0,
+    "sharedLinks": 1,
+    "linkClicks": 2,
     "confirmedSales": 0,
     "eligibleBalance": 0
   },

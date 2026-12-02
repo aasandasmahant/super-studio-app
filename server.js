@@ -1,3 +1,5 @@
+const { registerCategoryRoutes } = require("./categories");
+const { registerChatRoutes } = require("./chat-module");
 
 // Load local .env if present without external dependency
 (function loadLocalEnv() {
@@ -256,6 +258,9 @@ if (typeof app !== "undefined") {
   });
 }
 
+app.use(require("express").static("public"));
+registerChatRoutes(app);
+registerCategoryRoutes(app);
 app.listen(PORT, '127.0.0.1', () => {
   console.log(`Stage 1 server running at ${parsedBaseUrl.origin}`);
 });
