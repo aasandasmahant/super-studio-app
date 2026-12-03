@@ -261,6 +261,44 @@ if (typeof app !== "undefined") {
 app.use(require("express").static("public"));
 registerChatRoutes(app);
 registerCategoryRoutes(app);
+
+// === SUPER_STUDIO_UNIFIED_ROUTES ===
+try {
+  const { handleProductDiscoveryRequest } = require("./modules/product-discovery/server/productDiscoveryRoute");
+  app.get("/api/discover/products", (req, res, next) => {
+    if (handleProductDiscoveryRequest(req, res)) return;
+    next();
+  });
+} catch (e) { console.error("productDiscoveryRoute mount warning:", e.message); }
+
+try {
+  const userAuthRoutes = require("./routes/user-auth-routes");
+  app.use("/api/user-auth", userAuthRoutes);
+} catch (e) { console.error("userAuthRoutes mount warning:", e.message); }
+
+app.get("/api/public-config", (req, res) => {
+  const safeLoad = (p) => { try { return require(p); } catch (_) { return {}; } };
+  const prodMod = safeLoad("./products-config");
+  const langMod = safeLoad("./languages-config");
+  const adsMod = safeLoad("./ads-config");
+  const affMod = safeLoad("./affiliate-config");
+  const payMod = safeLoad("./payments-commission");
+  const anaMod = safeLoad("./analytics-sources");
+  const adsCfg = typeof adsMod.resolveAdsConfig === "function" ? adsMod.resolveAdsConfig({}) : (adsMod.DEFAULT_ADS_CONFIG || {});
+  const payCfg = typeof payMod.resolvePaymentConfig === "function" ? payMod.resolvePaymentConfig({}) : (payMod.DEFAULT_PAYMENT_CONFIG || {});
+  res.json({
+    ok: true,
+    defaultLanguage: langMod.DEFAULT_LANGUAGE || "hi",
+    coreLanguages: langMod.CORE_LANGUAGE_CODES || langMod.CORE_LANGUAGES || [],
+    products: typeof prodMod.resolveProducts === "function" ? prodMod.resolveProducts([]) : (prodMod.DEFAULT_PRODUCTS || []),
+    ads: { enabled: !!adsCfg.enabled, provider: adsCfg.provider || "", slotId: adsCfg.slotId || "", fallbackSlots: adsCfg.fallbackSlots || [] },
+    affiliate: affMod.DEFAULT_AFFILIATE_CONFIG || {},
+    commission: { defaultCommissionRate: payCfg.defaultCommissionRate || 0, referralCommissionRate: payCfg.referralCommissionRate || 30 },
+    analytics: typeof anaMod.resolveAnalyticsSources === "function" ? anaMod.resolveAnalyticsSources({}) : (anaMod.DEFAULT_ANALYTICS_SOURCES || {})
+  });
+});
+// === END SUPER_STUDIO_UNIFIED_ROUTES ===
+
 app.listen(PORT, '127.0.0.1', () => {
   console.log(`Stage 1 server running at ${parsedBaseUrl.origin}`);
 });
