@@ -299,6 +299,74 @@ app.get("/api/public-config", (req, res) => {
 });
 // === END SUPER_STUDIO_UNIFIED_ROUTES ===
 
+
+// === YASCHAT_LIVE_COMPAT_ROUTES ===
+const __ycState = {
+  share30: [],
+  priceTier: [],
+  groups: [{ id: "general", name: "General Lounge", userName: "Aasan Das" }],
+  messages: [{ id: "m_1", groupId: "general", sender: "Aasan Das", text: "Welcome to YasChat Live", createdAt: new Date().toISOString() }]
+};
+
+app.get("/api/categories", (req, res) => {
+  try {
+    const prodMod = require("./products-config");
+    const list = typeof prodMod.resolveProducts === "function" ? prodMod.resolveProducts([]) : (prodMod.DEFAULT_PRODUCTS || []);
+    const cats = [...new Set(list.map(p => p.category).filter(Boolean))];
+    res.json({ ok: true, categories: cats.length ? cats : ["General", "Low Tier", "Medium Tier", "High Tier"] });
+  } catch (_) {
+    res.json({ ok: true, categories: ["General", "Low Tier", "Medium Tier", "High Tier"] });
+  }
+});
+
+app.post("/api/join/share-30", (req, res) => {
+  const body = req.body || {};
+  const entry = { id: "s30_" + Date.now(), userName: body.userName || "Guest", productId: body.productId || "", commissionRate: 30, createdAt: new Date().toISOString() };
+  __ycState.share30.push(entry);
+  res.json({ ok: true, commissionRate: 30, entry });
+});
+
+app.post("/api/join/price-tier", (req, res) => {
+  const body = req.body || {};
+  const entry = { id: "pt_" + Date.now(), userName: body.userName || "Guest", tier: body.tier || "low", createdAt: new Date().toISOString() };
+  __ycState.priceTier.push(entry);
+  res.json({ ok: true, entry });
+});
+
+app.get("/api/groups", (req, res) => {
+  const u = (req.query && req.query.userName) ? String(req.query.userName) : "";
+  const list = u ? __ycState.groups.filter(g => !g.userName || g.userName === u || g.id === "general") : __ycState.groups;
+  res.json({ ok: true, groups: list });
+});
+
+app.post("/api/groups", (req, res) => {
+  const body = req.body || {};
+  const grp = { id: "grp_" + Date.now(), name: body.name || "New Group", userName: body.userName || "Aasan Das", createdAt: new Date().toISOString() };
+  __ycState.groups.push(grp);
+  res.json({ ok: true, group: grp });
+});
+
+app.get("/api/groups/:id", (req, res) => {
+  const grp = __ycState.groups.find(g => g.id === req.params.id);
+  if (!grp) return res.status(404).json({ ok: false, error: "Group not found" });
+  res.json({ ok: true, group: grp });
+});
+
+app.get("/api/chat/messages", (req, res) => {
+  const gid = (req.query && req.query.groupId) ? String(req.query.groupId) : "";
+  const msgs = gid ? __ycState.messages.filter(m => m.groupId === gid) : __ycState.messages;
+  res.json({ ok: true, messages: msgs });
+});
+
+app.post("/api/chat/messages", (req, res) => {
+  const body = req.body || {};
+  const msg = { id: "msg_" + Date.now(), groupId: body.groupId || "general", sender: body.sender || body.userName || "Aasan Das", text: String(body.text || body.message || "").trim(), createdAt: new Date().toISOString() };
+  if (!msg.text) return res.status(400).json({ ok: false, error: "Message text required" });
+  __ycState.messages.push(msg);
+  res.json({ ok: true, message: msg });
+});
+// === END YASCHAT_LIVE_COMPAT_ROUTES ===
+
 app.listen(PORT, '127.0.0.1', () => {
   console.log(`Stage 1 server running at ${parsedBaseUrl.origin}`);
 });
