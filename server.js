@@ -32,6 +32,7 @@ const { URL } = require('url');
 
 const app = express();
 const path = require('path');
+const { connectDatabase } = require('./config/db');
 app.use(express.static(path.join(__dirname, 'public')));
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -87,21 +88,7 @@ app.get('/api/status', (req, res) => {
 });
 
 app.post('/api/admin/login', (req, res) => {
-  const { email, password } = req.body || {};
-  if (!email || !password) {
-    return res.status(400).json({ ok: false, error: 'Email and password are required' });
-  }
-  const incomingHash = crypto.createHash('sha256').update(String(password)).digest('hex');
-  const expectedEmail = (process.env.ADMIN_EMAIL || 'admin@example.com').trim().toLowerCase();
-  const emailMatch = String(email).trim().toLowerCase() === expectedEmail;
-  const passMatch = crypto.timingSafeEqual(Buffer.from(incomingHash), Buffer.from(adminPasswordHash));
-
-  if (!emailMatch || !passMatch) {
-    return res.status(401).json({ ok: false, error: 'Invalid credentials' });
-  }
-
-  const token = crypto.randomBytes(24).toString('hex');
-  return res.json({ ok: true, token });
+  return res.status(503).json({ ok: false, code: 'ADMIN_AUTH_NOT_CONFIGURED', error: 'Admin login is unavailable until secure persistent authentication and session validation are configured.' });
 });
 
 app.post('/api/webhook', (req, res) => {
@@ -127,6 +114,8 @@ app.use((err, req, res, next) => {
 app.use('/api/auth', require('./routes/adminAuth'));
 app.use('/api/support', require('./routes/supportAdmin'));
 app.use('/api/products', require('./routes/productAdmin'));
+app.use('/api/catalog', require('./routes/catalog'));
+app.use('/api/research', require('./routes/researchSources'));
 app.use('/api/product-engine', require('./routes/productFallbackEngine'));
 // Masked environment secret status check (never exposes raw secrets)
 app.get('/api/product-engine/secrets-status', (req, res) => {
@@ -190,13 +179,7 @@ if (typeof app !== "undefined") {
   });
 
   app.post("/api/login", (req, res) => {
-    const rawName = String((req.body && req.body.name) || "").trim();
-    if (!rawName) return res.status(400).json({ error: "Name required" });
-    const role = ADMIN_NAMES.has(rawName.toLowerCase()) ? "admin" : "user";
-    if (role === "admin") {
-      return res.json({ user: { name: rawName, role: "admin", loggedIn: true }, redirectTo: "/admin" });
-    }
-    return res.json({ user: { name: rawName, role: "user", loggedIn: true }, redirectTo: "/" });
+    return res.status(503).json({ ok: false, code: 'AUTH_NOT_CONFIGURED', error: 'Name-only login is disabled. Secure account authentication is not configured yet.' });
   });
 
   app.post("/api/logout", (req, res) => {
@@ -368,6 +351,12 @@ app.post("/api/chat/messages", (req, res) => {
 
 const server = app.listen(PORT, process.env.HOST || '0.0.0.0', () => {
   console.log(`Stage 1 server running at ${parsedBaseUrl.origin}`);
+connectDatabase()
+  .then((status) => console.log(status.connected ? `MongoDB connected: ${status.database}` : `MongoDB not connected: ${status.reason}`))
+  .catch((error) => console.error('MongoDB connection failed; app remains available:', error.message));
+
+const server = app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Super Studio server listening on port ${PORT}`);
 });
 
 if (require.main === module && process.argv.includes('--self-test')) {
@@ -409,3 +398,5 @@ if (require.main === module && process.argv.includes('--self-test')) {
   }, 400);
 }
 }
+
+});

@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>YasChat</title>
+  <title>Super Studio — Product Discovery</title>
   <style>
     :root { --bg:#0f0f11; --card:#18181b; --card2:#222226; --text:#f4f4f5; --muted:#a1a1aa; --line:#27272a; --accent:#ff2b55; --ok:#10b981; }
+    :root[data-theme="light"] { --bg:#f4f4f5; --card:#ffffff; --card2:#e4e4e7; --text:#18181b; --muted:#52525b; --line:#d4d4d8; }
     * { box-sizing:border-box; margin:0; padding:0; }
     body { background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,sans-serif; padding-bottom:76px; }
     .topbar { position:sticky; top:0; z-index:30; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; background:rgba(15,15,17,0.96); border-bottom:1px solid var(--line); }
@@ -62,19 +63,19 @@
     .modal-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.72); z-index:70; align-items:center; justify-content:center; padding:14px; }
     .modal-backdrop.open { display:flex; }
     .modal-box { width:100%; max-width:520px; max-height:85vh; overflow-y:auto; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; display:flex; flex-direction:column; gap:12px; }
-    .bottom-nav { position:fixed; bottom:0; left:0; right:0; z-index:40; display:grid; grid-template-columns:repeat(4,1fr); background:rgba(15,15,17,0.97); border-top:1px solid var(--line); padding:6px 4px; }
+    .bottom-nav { position:fixed; bottom:0; left:0; right:0; z-index:40; display:grid; grid-template-columns:repeat(6,1fr); background:rgba(15,15,17,0.97); border-top:1px solid var(--line); padding:6px 4px; }
     .nav-item { background:none; border:none; color:var(--muted); display:flex; flex-direction:column; align-items:center; gap:3px; padding:5px 2px; font-size:11px; cursor:pointer; }
     .nav-item span.ic { font-size:18px; }
     .nav-item.active { color:#fff; font-weight:700; }
     .note-warn { font-size:12px; color:#fcd34d; background:rgba(120,53,15,0.22); border:1px solid #92400e; padding:9px 11px; border-radius:10px; line-height:1.45; }
   </style>
-  <link rel="stylesheet" href="/responsive-yaschat.css?v=6">
+  <link rel="stylesheet" href="/responsive-yaschat.css?v=7">
 </head>
 <body>
   <header class="topbar">
     <div class="top-left">
       <button class="icon-btn" id="menuBtn" aria-label="Menu">☰</button>
-      <div class="brand"><span class="logo-box">Y</span><span>YasChat</span></div>
+      <div class="brand"><span class="logo-box" aria-label="Super Studio">S</span><span>Super Studio</span></div>
     </div>
     <div class="top-right">
       <button class="icon-btn" id="searchToggle" aria-label="Search">🔍</button>
@@ -103,8 +104,10 @@
 
   <div class="drawer-backdrop" id="drawerBackdrop">
     <aside class="drawer" id="drawer">
-      <h3>YasChat Menu</h3>
+      <h3>Super Studio Menu</h3>
       <button data-nav="home">🏠 Home Feed</button>
+      <button data-nav="discover">🔎 Discover Products</button>
+      <button data-nav="notifications">🔔 Notifications</button>
       <button data-cat="Health & Ayurveda">🌿 Health & Ayurveda / Jadi-Buti</button>
       <button data-price="low">💵 Low Price Products</button>
       <button data-price="medium">💵 Medium Price Products</button>
@@ -115,9 +118,9 @@
       <div class="sep"></div>
       <button data-info="privacy">🔒 Privacy Policy</button>
       <button data-info="terms">📄 Terms & Conditions</button>
-      <button data-info="about">ℹ️ About YasChat</button>
+      <button data-info="about">ℹ️ About Super Studio</button>
       <button data-info="disclaimer">⚠️ Disclaimer</button>
-      <button data-info="settings">⚙️ Settings</button>
+      <button data-nav="settings">⚙️ Settings</button>
       <button id="drawerAuthBtn">🔑 Login / Logout</button>
     </aside>
   </div>
@@ -126,10 +129,12 @@
     <div class="modal-box" id="modalBox"></div>
   </div>
 
-  <nav class="bottom-nav">
+  <nav class="bottom-nav" aria-label="Main navigation">
     <button class="nav-item active" data-tab="home"><span class="ic">🏠</span><span>Home</span></button>
+    <button class="nav-item" data-tab="discover"><span class="ic">🔎</span><span>Discover</span></button>
     <button class="nav-item" data-tab="chat"><span class="ic">💬</span><span>Chat</span></button>
-    <button class="nav-item" data-tab="bookmark"><span class="ic">🔖</span><span>Bookmark</span></button>
+    <button class="nav-item" data-tab="bookmark"><span class="ic">🔖</span><span>Saved</span></button>
+    <button class="nav-item" data-tab="notifications"><span class="ic">🔔</span><span>Alerts</span></button>
     <button class="nav-item" data-tab="profile"><span class="ic">👤</span><span>Profile</span></button>
   </nav>
 
@@ -142,78 +147,14 @@
       "Tools & Garden", "Software & Digital"
     ];
 
-    const PRODUCTS = [
-      {
-        id: "p1", title: "Pure Himalayan Shilajit & Ashwagandha Resin", category: "Health & Ayurveda",
-        priceTier: "medium", price: 29, timeframe: "month", trendingScore: 96,
-        company: "VedHerb Wellness", programUrl: "https://example.com/program/vedherb",
-        buyUrl: "https://example.com/buy/shilajit-ashwagandha",
-        images: ["https://images.unsplash.com/photo-1615485290382-441e4d049cb5?w=800&auto=format&fit=crop"],
-        shortDesc: "Daily stamina aur stress balance ke liye traditional ayurvedic blend.",
-        fullDesc: "Shuddha resin aur herbal extract formulation. Kisi bhi naye supplement ya jadi-buti se pehle doctor ya vaidya se salah zaroor lein.",
-        pros: "Natural ingredients, easy daily dose", cons: "Doctor ki salah zaroori, sabhi ke liye ek jaisa asar nahi"
-      },
-      {
-        id: "p2", title: "Smart Pocket Wireless Mic", category: "Audio & Studio Gear",
-        priceTier: "low", price: 19, timeframe: "week", trendingScore: 92,
-        company: "SoundCraft Network", programUrl: "https://example.com/program/soundcraft",
-        buyUrl: "https://example.com/buy/pocket-mic",
-        images: ["https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=800&auto=format&fit=crop"],
-        shortDesc: "Mobile creators ke liye halka aur saaf audio mic.",
-        fullDesc: "Plug-and-play wireless audio setup jo reels, voice notes aur outdoor recording ke liye handy hai.",
-        pros: "Halka weight, aasan setup", cons: "Heavy studio noise mein simit"
-      },
-      {
-        id: "p3", title: "Triphala & Giloy Herbal Wellness Pack", category: "Health & Ayurveda",
-        priceTier: "low", price: 14, timeframe: "month", trendingScore: 88,
-        company: "Prakriti Roots", programUrl: "https://example.com/program/prakriti",
-        buyUrl: "https://example.com/buy/triphala-giloy",
-        images: ["https://images.unsplash.com/photo-1540420773420-3366772f4999?w=800&auto=format&fit=crop"],
-        shortDesc: "Daily digestion aur herbal routine ke liye classic combination.",
-        fullDesc: "Ayurvedic routine mein istemal hone wale herbs. Bimari ke ilaj ka daava nahi; doctor/vaidya ki salah se lein.",
-        pros: "Budget friendly, traditional formula", cons: "Taste kadwa, medical salah aavashyak"
-      },
-      {
-        id: "p4", title: "Portable Creator Ring & Desk Stand", category: "Electronics & Gadgets",
-        priceTier: "high", price: 79, timeframe: "week", trendingScore: 95,
-        company: "Lumina Gear", programUrl: "https://example.com/program/lumina",
-        buyUrl: "https://example.com/buy/ring-stand",
-        images: ["https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=800&auto=format&fit=crop"],
-        shortDesc: "Adjustable lighting aur sturdy mount short-form shooting ke liye.",
-        fullDesc: "Multiple color temperature modes aur foldable stand jo ghar ya studio mein stable framing deta hai.",
-        pros: "Strong build, smooth light control", cons: "Thoda heavy travel ke liye"
-      },
-      {
-        id: "p5", title: "Digital Affiliate Funnel & Analytics Kit", category: "Software & Digital",
-        priceTier: "high", price: 99, timeframe: "month", trendingScore: 91,
-        company: "CreatorStack Global", programUrl: "https://example.com/program/creatorstack",
-        buyUrl: "https://example.com/buy/funnel-kit",
-        images: ["https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&auto=format&fit=crop"],
-        shortDesc: "Link tracking, landing pages aur campaign notes ke liye digital toolkit.",
-        fullDesc: "Digital license aur templates jo affiliate creators ko links aur conversions organize karne mein madad dete hain.",
-        pros: "Instant digital access, ready templates", cons: "Practice aur testing mein samay lagta hai"
-      },
-      {
-        id: "p6", title: "Everyday Cotton Crew Tee", category: "Fashion",
-        priceTier: "low", price: 15, timeframe: "week", trendingScore: 84,
-        company: "UrbanWeave Apparel", programUrl: "https://example.com/program/urbanweave",
-        buyUrl: "https://example.com/buy/crew-tee",
-        images: ["https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800&auto=format&fit=crop"],
-        shortDesc: "Breathable cotton fabric daily wear aur casual outings ke liye.",
-        fullDesc: "Soft stitched neckline aur comfortable fit jo garmi aur normal weather mein roz pehne layak hai.",
-        pros: "Comfortable fabric, versatile colors", cons: "Dark colors pehli wash mein check karein"
-      }
-    ];
+    let PRODUCTS = [];
 
-    const SPONSORED = [
-      { id: "sp1", title: "YasChat Creator & Affiliate Partner Slot", company: "YasChat Sponsor Network", desc: "Har 4 product ke baad sponsored banner slot — verified partner offers aur global campaigns ke liye.", url: "#profile" },
-      { id: "sp2", title: "Global PayPal Payout & 30% Confirmed Sale Rule", company: "YasChat Rewards", desc: "Sirf confirmed non-refunded purchase par 30% commission. Payout keval PayPal ke madhyam se.", url: "#profile" }
-    ];
+    const SPONSORED = [];
 
     const INFO_TEXT = {
-      privacy: { title: "Privacy Policy", body: "YasChat aapke dwara di gayi profile jaankari (naam, PayPal email) aur link share/click/confirmed sale stats ko platform chalane aur payout hisaab ke liye use karta hai. Aapke data ko bina zaroorat becha nahi jata." },
+      privacy: { title: "Privacy Policy", body: "Super Studio aapke dwara di gayi profile jaankari (naam, PayPal email) aur link share/click/confirmed sale stats ko platform chalane aur payout hisaab ke liye use karta hai. Aapke data ko bina zaroorat becha nahi jata." },
       terms: { title: "Terms & Conditions", body: "1. Har product alag company ya affiliate program se juda hota hai.\n2. Share kiye gaye link se safal kharidari aur refund wapas na aane (non-refunded confirmed purchase) par hi 30% commission manya hoga.\n3. Refund ya cancelled order par commission nahi milega." },
-      about: { title: "About YasChat", body: "YasChat ek community, chat aur product discovery platform hai jahan users alag-alag categories ke products dekh sakte hain, share kar sakte hain, aur confirmed non-refunded sales par 30% commission kama sakte hain." },
+      about: { title: "About Super Studio", body: "Super Studio ek community, chat aur product discovery platform hai jahan users alag-alag categories ke products dekh sakte hain, share kar sakte hain, aur confirmed non-refunded sales par 30% commission kama sakte hain." },
       disclaimer: { title: "Disclaimer", body: "External store links aur affiliate offers par prices/availability badal sakti hain.\n\nHealth / Ayurveda / Jadi-Buti: Koi bhi ayurvedic, herbal ya health product kisi bimari ke pakka ilaj ka daava nahi karta. Kisi bhi dawai, supplement ya jadi-buti ke istemal se pehle qualified doctor ya vaidya se salah zaroor lein." },
       settings: { title: "Settings", body: "Yahan se aap apna account role, PayPal payout email, bookmarks aur local UI state manage kar sakte hain. Commission rule: 30% sirf confirmed non-refunded purchase par, payout sirf PayPal se." }
     };
@@ -230,10 +171,44 @@
       bookmarks: {},
       comments: {},
       stats: { sharedLinks: 0, linkClicks: 0, confirmedSales: 0, eligibleBalance: 0, series: [] },
-      chatMessages: [{ sender: "YasChat", text: "Namaste! Kisi product, category, Health/Ayurveda niyam ya 30% commission ke baare mein poochein." }]
+      chatMessages: [{ sender: "Super Studio", text: "Namaste! Kisi product, category, Health/Ayurveda niyam ya 30% commission ke baare mein poochein." }]
     };
 
     const $ = (id) => document.getElementById(id);
+    const LOCAL_PREFS_KEY = "super-studio.preferences.v1";
+    const LOCAL_BOOKMARKS_KEY = "super-studio.bookmarks.v1";
+    function readLocalJson(key, fallback) { try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (_) { return fallback; } }
+    function saveLocalJson(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (_) { return false; } }
+    function loadLocalPreferences() {
+      const prefs = readLocalJson(LOCAL_PREFS_KEY, {});
+      document.documentElement.dataset.theme = prefs.theme === "light" ? "light" : "dark";
+      state.bookmarks = readLocalJson(LOCAL_BOOKMARKS_KEY, {});
+      if (!state.bookmarks || typeof state.bookmarks !== "object" || Array.isArray(state.bookmarks)) state.bookmarks = {};
+      state.language = prefs.language === "en" ? "en" : "hi";
+    }
+    function saveBookmarks() { return saveLocalJson(LOCAL_BOOKMARKS_KEY, state.bookmarks); }
+    const catalogState = { loading: true, connected: false, error: "" };
+    function escapeHTML(value) { return String(value == null ? "" : value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").split(String.fromCharCode(34)).join("&quot;"); }
+    function safeExternalUrl(value) { try { const u = new URL(String(value || "")); return (u.protocol === "http:" || u.protocol === "https:") ? u.href : ""; } catch (_) { return ""; } }
+    function normalizeCatalogProduct(p) {
+      const price = Number(p.price || 0) || 0;
+      const rawImages = Array.isArray(p.images) ? p.images : [];
+      return { id: escapeHTML(p.id || ""), title: escapeHTML(p.title || ""), category: String(p.category || "Other"),
+        price, currency: escapeHTML(p.currency || "INR"), priceTier: escapeHTML(p.priceTier || (price <= 1000 ? "low" : price <= 10000 ? "medium" : "high")),
+        timeframe: escapeHTML(p.timeframe || "all"), trendingScore: Number(p.trendingScore || 0) || 0, company: escapeHTML(p.company || "Not specified"),
+        programUrl: safeExternalUrl(p.programUrl), buyUrl: safeExternalUrl(p.buyUrl), images: rawImages.map(safeExternalUrl).filter(Boolean),
+        shortDesc: escapeHTML(p.shortDesc || ""), fullDesc: escapeHTML(p.fullDesc || ""), pros: escapeHTML(p.pros || ""), cons: escapeHTML(p.cons || "") };
+    }
+    async function loadCatalog() {
+      catalogState.loading = true; catalogState.error = "";
+      try { const response = await fetch("/api/catalog"); const data = await response.json();
+        if (!response.ok || !data.ok) throw new Error(data.message || "Product database is not connected.");
+        PRODUCTS = (Array.isArray(data.products) ? data.products : []).map(normalizeCatalogProduct);
+        PRODUCTS.forEach(p => { if (p.category && !CATEGORIES.includes(p.category)) CATEGORIES.push(p.category); });
+        catalogState.connected = true;
+      } catch (error) { PRODUCTS = []; catalogState.connected = false; catalogState.error = error.message || "Product catalog is unavailable."; }
+      finally { catalogState.loading = false; render(); }
+    }
 
     async function syncSession() {
       try {
@@ -250,7 +225,7 @@
     function renderChips() {
       const wrap = $("categoryChips");
       wrap.innerHTML = CATEGORIES.map(cat =>
-        `<button class="chip ${state.category === cat ? "active" : ""}" data-chip="${cat}">${cat}</button>`
+        `<button class="chip ${state.category === cat ? "active" : ""}" data-chip="${escapeHTML(cat)}">${escapeHTML(cat)}</button>`
       ).join("");
       wrap.querySelectorAll("[data-chip]").forEach(btn => {
         btn.onclick = () => {
@@ -306,16 +281,16 @@
           <strong>${p.title}</strong>
           <button class="btn" id="closeModal">✕</button>
         </div>
-        <img src="${p.images[0]}" alt="${p.title}" style="width:100%;height:210px;object-fit:cover;border-radius:10px;" />
+        ${p.images[0] ? `<img src="${p.images[0]}" alt="${p.title}" style="width:100%;height:210px;object-fit:cover;border-radius:10px;" />` : `<div class="note-warn">Product image is not available yet.</div>`}
         <div class="meta-row">
-          <span>Category: <strong>${p.category}</strong></span>
-          <span class="price">$${p.price}</span>
+          <span>Category: <strong>${escapeHTML(p.category)}</strong></span>
+          <span class="price">${p.currency} ${p.price}</span>
         </div>
         <div class="desc">${p.fullDesc}</div>
-        <div class="procon"><strong>Company / Program:</strong> <a class="company-link" href="${p.programUrl}" target="_blank" rel="noopener">${p.company}</a></div>
+        <div class="procon"><strong>Company / Program:</strong> ${p.programUrl ? `<a class="company-link" href="${p.programUrl}" target="_blank" rel="noopener noreferrer">${p.company}</a>` : `<span>${p.company}</span>`}</div>
         <div class="note-warn">30% commission sirf confirmed non-refunded kharidari par manya hai. Health/Ayurveda products par doctor/vaidya salah zaroori hai.</div>
         <div class="row-flex">
-          <a class="btn btn-primary" href="${p.buyUrl}" target="_blank" rel="noopener">Buy Product ($${p.price})</a>
+          ${p.buyUrl ? `<a class="btn btn-primary" href="${p.buyUrl}" target="_blank" rel="noopener noreferrer">Buy Product (${p.currency} ${p.price})</a>` : `<span class="note-warn">Affiliate purchase link will be connected later.</span>`}
           <button class="btn" id="detailShareBtn">Share Link</button>
         </div>
         <div style="border-top:1px solid var(--line);padding-top:10px;">
@@ -344,7 +319,11 @@
     function renderHome() {
       const list = filteredProducts();
       if (!list.length) {
-        return `<div class="card"><div class="card-body"><div class="title">Koi product nahi mila</div><div class="desc">Filter ya search badal kar dekhein.</div></div></div>`;
+        let message = "Koi product nahi mila. Search ya filter badal kar dekhein.";
+        if (catalogState.loading) message = "Product database se catalog load ho raha hai...";
+        else if (!catalogState.connected) message = "Product database abhi connect nahi hai. Hosting mein MongoDB connection configure karein.";
+        else if (PRODUCTS.length === 0) message = "Database mein abhi koi product record nahi mila. Affiliate API baad mein jodne ke liye platform taiyar hai.";
+        return '<div class="card"><div class="card-body"><div class="title">Product Catalog</div><div class="desc">' + escapeHTML(message) + '</div><div class="desc" style="margin-top:8px;">Source: MangoTV MongoDB · Read-only Product Collection · No video feed</div></div></div>';
       }
       let out = "";
       let spIdx = 0;
@@ -355,14 +334,14 @@
         out += `
           <article class="card" data-pid="${p.id}">
             <div class="media-box">
-              <span class="badge">${p.priceTier.toUpperCase()} • ${p.category}</span>
-              <img src="${p.images[0]}" alt="${p.title}" data-open="${p.id}" />
+              <span class="badge">${p.priceTier.toUpperCase()} • ${escapeHTML(p.category)}</span>
+              ${p.images[0] ? `<img src="${p.images[0]}" alt="${p.title}" data-open="${p.id}" />` : `<div style="height:170px;display:grid;place-items:center;color:var(--muted);">Product image not provided</div>`}
             </div>
             <div class="card-body">
               <div class="title" data-open="${p.id}">${p.title}</div>
               <div class="meta-row">
                 <span>Company: <a class="company-link" href="${p.programUrl}" target="_blank" rel="noopener">${p.company}</a></span>
-                <span class="price">Price: $${p.price}</span>
+                <span class="price">Price: ${p.currency} ${p.price}</span>
               </div>
               <div class="desc">${p.shortDesc}</div>
               <div class="procon">Pros: ${p.pros}<br/>Cons: ${p.cons}</div>
@@ -372,11 +351,11 @@
                 <button class="btn" data-share="${p.id}">↗ Share</button>
                 <button class="btn" data-save="${p.id}">${saved ? "Saved" : "Save"}</button>
               </div>
-              <div><a class="btn btn-primary" href="${p.buyUrl}" target="_blank" rel="noopener">Buy</a></div>
+              <div>${p.buyUrl ? `<a class="btn btn-primary" href="${p.buyUrl}" target="_blank" rel="noopener noreferrer">Buy</a>` : `<span class="note-warn">Affiliate link will be added later.</span>`}</div>
             </div>
           </article>
         `;
-        if ((idx + 1) % 4 === 0) {
+        if (SPONSORED.length && (idx + 1) % 4 === 0) {
           const sp = SPONSORED[spIdx % SPONSORED.length];
           spIdx += 1;
           out += `
@@ -394,11 +373,65 @@
       return out;
     }
 
+    function renderDiscover() {
+      const list = filteredProducts();
+      return `
+        <section class="card"><div class="card-body">
+          <div class="title">Discover Products</div>
+          <div class="desc">Catalog mein uplabdh products ko naam, category aur company se khojein. Results live catalog se hi aate hain.</div>
+          <input class="input" id="discoverSearch" type="search" placeholder="Product ya company khojein..." value="${escapeHTML(state.search)}" aria-label="Discover products search" />
+          <div class="row-flex">
+            <select class="input" id="discoverCategory" aria-label="Category filter" style="flex:1;min-width:145px;">
+              ${CATEGORIES.map(c => `<option value="${escapeHTML(c)}" ${state.category===c?"selected":""}>${escapeHTML(c)}</option>`).join("")}
+            </select>
+            <select class="input" id="discoverPrice" aria-label="Price filter" style="flex:1;min-width:125px;">
+              <option value="all" ${state.priceTier==="all"?"selected":""}>All prices</option>
+              <option value="low" ${state.priceTier==="low"?"selected":""}>Low</option>
+              <option value="medium" ${state.priceTier==="medium"?"selected":""}>Medium</option>
+              <option value="high" ${state.priceTier==="high"?"selected":""}>High</option>
+            </select>
+          </div>
+          <div class="desc" role="status">${catalogState.loading ? "Catalog load ho raha hai..." : catalogState.connected ? list.length+" products mile" : "Catalog connected nahi hai; live products abhi uplabdh nahi."}</div>
+        </div></section>
+        ${list.length ? renderProductCards(list) : `<div class="card"><div class="card-body"><div class="title">Koi product nahi mila</div><div class="desc">Search ya filters badlein. Demo products nahi dikhaye ja rahe.</div></div></div>`}
+      `;
+    }
+
+    function renderNotifications() {
+      return `<section class="card"><div class="card-body">
+        <div class="title">Notifications</div>
+        <div class="desc">Aapke account notifications yahan dikhengi.</div>
+        <div class="note-warn">Notification service abhi server se connect nahi hai. Isliye koi fake alert ya unread count nahi dikhaya ja raha.</div>
+        <div class="desc">Abhi koi notification uplabdh nahi hai.</div>
+      </div></section>`;
+    }
+
+    function renderSettings() {
+      return `<section class="card"><div class="card-body">
+        <div class="title">Settings</div>
+        <div class="desc">App preferences is device par lagu hoti hain. Account aur payment details tabhi badlenge jab secure server service connect hogi.</div>
+        <label for="languageSetting" class="desc">Display language</label>
+        <select class="input" id="languageSetting"><option value="hi" ${state.language !== "en" ? "selected" : ""}>Hindi</option><option value="en" ${state.language === "en" ? "selected" : ""}>English</option></select>
+        <label for="themeSetting" class="desc">Appearance</label>
+        <select class="input" id="themeSetting"><option value="dark" ${document.documentElement.dataset.theme !== "light" ? "selected" : ""}>Dark</option><option value="light" ${document.documentElement.dataset.theme === "light" ? "selected" : ""}>Light</option></select>
+        <div class="note-warn">Language selector preference save karta hai; poore app ka text translation localization task mein hoga. Password, role ya payout yahan edit nahi hote.</div>
+        <button class="btn btn-primary" id="saveSettingsBtn">Apply preferences</button>
+        <p class="desc" id="settingsStatus" role="status">Preferences sirf is page session ke liye lagu hongi.</p>
+      </div></section>`;
+    }
+
+    function renderProductCards(list) {
+      return list.map(p => `<article class="card"><div class="media-box">${p.images[0] ? `<img src="${p.images[0]}" alt="${p.title}" data-open="${p.id}" />` : ""}</div>
+        <div class="card-body"><div class="title" data-open="${p.id}">${p.title}</div>
+        <div class="meta-row"><span>${escapeHTML(p.company)}</span><span class="price">${p.currency} ${p.price}</span></div>
+        <div class="desc">${p.shortDesc}</div><div class="actions"><button class="btn" data-open="${p.id}">Details</button><button class="btn" data-save="${p.id}">Save</button></div></div></article>`).join("");
+    }
+
     function renderChat() {
       return `
         <div class="card">
           <div class="card-body">
-            <div class="title">YasChat Community & Help</div>
+            <div class="title">Super Studio Community & Help</div>
             <div class="desc">Products, Health/Ayurveda salah note, aur 30% non-refunded commission ke baare mein baat karein.</div>
             <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px;">
               ${state.chatMessages.map(m => `<div class="procon"><strong>${m.sender}:</strong> ${m.text}</div>`).join("")}
@@ -415,13 +448,13 @@
     function renderBookmark() {
       const savedList = PRODUCTS.filter(p => state.bookmarks[p.id]);
       if (!savedList.length) {
-        return `<div class="card"><div class="card-body"><div class="title">Saved Bookmarks</div><div class="desc">Abhi koi product save nahi kiya gaya hai.</div></div></div>`;
+        return `<div class="card"><div class="card-body"><div class="title">Saved Bookmarks</div><div class="desc">Abhi koi product save nahi kiya gaya hai.</div><div class="desc">Saved items isi browser/device mein store hote hain; account sync abhi uplabdh nahi.</div></div></div>`;
       }
       return savedList.map(p => `
         <div class="card">
           <div class="card-body">
             <div class="title" data-open="${p.id}">${p.title}</div>
-            <div class="meta-row"><span>${p.company}</span><span class="price">$${p.price}</span></div>
+            <div class="meta-row"><span>${escapeHTML(p.company)}</span><span class="price">${escapeHTML(p.currency)} ${p.price}</span></div>
             <div class="row-flex">
               <button class="btn" data-open="${p.id}">Open</button>
               <button class="btn" data-save="${p.id}">Remove</button>
@@ -442,13 +475,8 @@
         <div class="card">
           <div class="card-body">
             <div class="title">User Account</div>
-            <div class="desc">Status: <strong>${state.user.loggedIn ? state.user.name + " (" + state.user.role + ")" : "Logged Out"}</strong></div>
-            <div class="row-flex">
-              <input class="input" id="loginName" placeholder="Aapka naam enter karein" value="${state.user.loggedIn ? state.user.name : ""}" style="flex:1;min-width:170px;" />
-              <button class="btn btn-ok" id="loginBtn">${state.user.loggedIn ? "Switch / Update" : "Login / Sign Up"}</button>
-              ${state.user.loggedIn ? `<button class="btn" id="logoutBtn">Logout</button>` : ""}
-            </div>
-            <div class="desc" style="font-size:12px;">Admin account login karne par seedha <code>/admin</code> par redirect hoga.</div>
+            <div class="desc">Session status: <strong>${state.user.loggedIn ? escapeHTML(state.user.name) : "Not signed in"}</strong></div>
+            <div class="note-warn">Secure registration, password login, OTP verification aur password reset UI tabhi activate hoga jab authenticated session backend connect aur security-tested hoga. Sirf naam likhkar user ya admin login nahi ho sakta.</div>
           </div>
         </div>
 
@@ -518,18 +546,32 @@
         btn.onclick = () => {
           const id = btn.dataset.save;
           state.bookmarks[id] = !state.bookmarks[id];
+          if (!state.bookmarks[id]) delete state.bookmarks[id];
+          const stored = saveBookmarks();
           render();
+          if (!stored) alert("Browser storage mein save nahi ho saka. Browser privacy setting ya storage space check karein.");
         };
       });
       if ($("spProfileBtn")) {
         $("spProfileBtn").onclick = () => { state.tab = "profile"; render(); };
       }
+      if ($("discoverSearch")) $("discoverSearch").oninput = e => { state.search=e.target.value; render(); $("mainView").querySelector("#discoverSearch")?.focus(); };
+      if ($("discoverCategory")) $("discoverCategory").onchange = e => { state.category=e.target.value; render(); };
+      if ($("discoverPrice")) $("discoverPrice").onchange = e => { state.priceTier=e.target.value; render(); };
+      if ($("saveSettingsBtn")) $("saveSettingsBtn").onclick = () => {
+        const mode = $("themeSetting").value === "light" ? "light" : "dark";
+        const language = $("languageSetting").value === "en" ? "en" : "hi";
+        document.documentElement.dataset.theme = mode;
+        state.language = language;
+        const stored = saveLocalJson(LOCAL_PREFS_KEY, { theme: mode, language });
+        $("settingsStatus").textContent = stored ? "Theme aur language preference is device/browser mein save ho gayi." : "Preference save nahi hui. Browser storage setting check karein.";
+      };
       if ($("chatSend")) {
         $("chatSend").onclick = () => {
           const txt = $("chatInput").value.trim();
           if (!txt) return;
           state.chatMessages.push({ sender: state.user.name, text: txt });
-          state.chatMessages.push({ sender: "YasChat", text: "Aapka message mil gaya. 30% commission keval non-refunded confirmed purchase par milta hai." });
+          state.chatMessages.push({ sender: "Super Studio", text: "Aapka message mil gaya. 30% commission keval non-refunded confirmed purchase par milta hai." });
           render();
         };
       }
@@ -537,24 +579,7 @@
         $("loginBtn").onclick = async () => {
           const name = $("loginName").value.trim();
           if (!name) return;
-          try {
-            const res = await fetch("/api/login", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ name })
-            });
-            const data = await res.json();
-            if (data.redirectTo) {
-              window.location.href = data.redirectTo;
-              return;
-            }
-            if (data.user) state.user = data.user;
-          } catch (_) {
-            const isAdmin = name.toLowerCase().includes("admin");
-            if (isAdmin) { window.location.href = "/admin"; return; }
-            state.user = { name, role: "user", loggedIn: true };
-          }
-          render();
+          alert("Secure login abhi frontend se connect nahi hai. Sirf naam likhne se account ya admin access nahi milega. Authentication backend integration agle security task mein hoga.");
         };
       }
       if ($("logoutBtn")) {
@@ -595,6 +620,9 @@
       document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.tab === state.tab));
       let html = "";
       if (state.tab === "home") html = renderHome();
+      else if (state.tab === "discover") html = renderDiscover();
+      else if (state.tab === "notifications") html = renderNotifications();
+      else if (state.tab === "settings") html = renderSettings();
       else if (state.tab === "chat") html = renderChat();
       else if (state.tab === "bookmark") html = renderBookmark();
       else if (state.tab === "profile") html = renderProfile();
@@ -671,9 +699,10 @@
       btn.onclick = () => { state.tab = btn.dataset.tab; render(); };
     });
 
+    loadLocalPreferences();
     render();
+    loadCatalog();
     syncSession();
   </script>
-<script src="/yaschat-live.js?v=4"></script>
-<script id="YC_MASTER_ORDERED_UI">(function(){const CATS=[{main:"Technology & Apps",subs:["Smartphones & Gadgets","Apps & Software","Laptops & Accessories","Audio & Wearables","AI & Developer Tools"]},{main:"Health & Medicine",subs:["Ayurveda & Herbal","Homoeopathy","Unani Medicine","Allopathy / Modern Medicine","Wellness & Devices"]},{main:"Education & Courses",subs:["Online Courses","E-Books & Notes","Exam Prep","Skill & Language","Stationery"]},{main:"Finance & Business",subs:["Personal Finance","Budget & Tax Guides","Business Tools","Trading & Accounting","Marketing"]},{main:"Home & Kitchen",subs:["Kitchen Appliances","Storage & Organizer","Home Decor","Cleaning & Utility","Lighting"]},{main:"Fashion & Lifestyle",subs:["Men & Women Wear","Footwear","Watches & Eyewear","Bags & Accessories","Daily Lifestyle"]},{main:"Beauty & Personal Care",subs:["Skincare","Haircare","Grooming","Fragrances","Bath & Body"]},{main:"Fitness & Sports",subs:["Yoga & Meditation","Gym & Workout Gear","Sports Equipment","Nutrition & Hydration","Outdoor Gear"]},{main:"Books & Media",subs:["Books & Novels","Audiobooks & Podcasts","Video & Editing","Comics & Magazines","Creative Assets"]}];const CHAT_RAW="<div id=\"yc-chat-wrapper\" style=\"background:#121214;color:#f4f4f5;padding:12px;border-radius:12px;width:100%;box-sizing:border-box;font-family:sans-serif;border:1px solid #27272a\">\n  <div style=\"display:flex;justify-content:space-between;align-items:center;\">\n    <span style=\"font-weight:700;font-size:14px;color:#38bdf8\">Chat Options</span>\n    <button id=\"yc-toggle-btn\" type=\"button\" style=\"background:#27272a;color:#f4f4f5;border:1px solid #3f3f46;padding:5px 10px;border-radius:8px;font-size:12px;cursor:pointer\">Toggle</button>\n  </div>\n  <nav id=\"yc-chat-menu\" style=\"display:none;flex-direction:column;gap:6px;margin-top:10px;background:#18181b;padding:8px;border-radius:10px;border:1px solid #27272a\">\n    <a href=\"#chat-join-group\" style=\"display:block;color:#f8fafc;text-decoration:none;padding:8px 10px;border-radius:8px;background:#064e3b;border-left:4px solid #10b981;font-size:13px\">Join Group</a>\n    <a href=\"#chat-topics\" style=\"display:block;color:#f8fafc;text-decoration:none;padding:8px 10px;border-radius:8px;background:#1e293b;border-left:4px solid #22c55e;font-size:13px\">Topics / Community</a>\n    <a href=\"#chat-inbox\" style=\"display:block;color:#f8fafc;text-decoration:none;padding:8px 10px;border-radius:8px;background:#1e1b4b;border-left:4px solid #818cf8;font-size:13px\">Inbox</a>\n    <a href=\"#chat-outbox\" style=\"display:block;color:#f8fafc;text-decoration:none;padding:8px 10px;border-radius:8px;background:#1f2937;border-left:4px solid #38bdf8;font-size:13px\">Outbox</a>\n    <a href=\"#chat-starred\" style=\"display:block;color:#f8fafc;text-decoration:none;padding:8px 10px;border-radius:8px;background:#292524;border-left:4px solid #f59e0b;font-size:13px\">Starred / Saved</a>\n    <a href=\"#chat-niti\" style=\"display:block;color:#f8fafc;text-decoration:none;padding:8px 10px;border-radius:8px;background:#3b0764;border-left:4px solid #ec4899;font-size:13px\">Niti</a>\n  </nav>\n</div>\n";const HDR_ID="ycTopOrderedHeader";const MENU_ID="ycTopMenuDropdown";const INFO_ID="ycActionNoteBox";const SLOT_ID="ycChatMenuSlot";const SUB_ID="ycSubCatRow";const NOTES={"join-group":"Join Group: Community aur groups mein judne ke liye neeche message box mein naam ya sawaal likh kar Bhejein dabayein.","topics":"Topics / Community: Products, Health & Medicine (Ayurveda, Homoeopathy, Unani, Allopathy) aur referral topics par charcha karein.","inbox":"Inbox: Yahan aaye hue messages aur replies dekhe ja sakte hain.","outbox":"Outbox: Yahan aapke dwara bheje gaye messages dikhte hain.","starred":"Starred / Saved: Yahan aapke star ya save kiye gaye messages/items rahenge.","niti":"Niti: 30% commission keval confirmed non-refunded purchase par manya hoga. Spam ya galat link share na karein."};function currentTab(){const a=document.querySelector(".nav-item.active,[data-nav].active");const v=(a&&(a.dataset.nav||a.getAttribute("data-nav")||a.textContent)||"home").toLowerCase();if(v.includes("chat"))return"chat";if(v.includes("book"))return"bookmark";if(v.includes("prof"))return"profile";return"home";}function orderHomeTopToBottom(){const topbar=document.querySelector("header.topbar,header");const searchEl=document.getElementById("searchWrap");const chipsEl=document.getElementById("categoryChips");const trendEl=document.getElementById("trendingSubBar");const mainEl=document.getElementById("mainView")||document.querySelector("main");if(topbar&&topbar.parentNode){if(searchEl&&searchEl.parentNode===topbar.parentNode)topbar.after(searchEl);const anchor1=searchEl||topbar;if(chipsEl&&chipsEl.parentNode===anchor1.parentNode)anchor1.after(chipsEl);const anchor2=chipsEl||anchor1;if(trendEl&&trendEl.parentNode===anchor2.parentNode)anchor2.after(trendEl);}if(chipsEl){if(!chipsEl.dataset.ycCatsReady){const oldChips=Array.from(chipsEl.querySelectorAll(".chip"));const baseChips=oldChips.filter(el=>["all","trending"].includes((el.dataset.cat||el.textContent||"").trim().toLowerCase()));chipsEl.innerHTML="";baseChips.forEach(el=>chipsEl.appendChild(el));CATS.forEach(c=>{const b=document.createElement("button");b.type="button";b.className="chip";b.dataset.cat=c.main;b.textContent=c.main;chipsEl.appendChild(b);});chipsEl.dataset.ycCatsReady="1";}const activeChip=chipsEl.querySelector(".chip.active");const activeCat=(activeChip&&(activeChip.dataset.cat||activeChip.textContent)||"").trim();const matched=CATS.find(c=>c.main.toLowerCase()===activeCat.toLowerCase());let subRow=document.getElementById(SUB_ID);if(!matched){if(subRow)subRow.remove();}else{if(!subRow){subRow=document.createElement("div");subRow.id=SUB_ID;subRow.style.cssText="display:flex;gap:6px;overflow-x:auto;padding:6px 10px;margin:4px 0 8px;background:#141417;border-bottom:1px solid #27272a;";chipsEl.after(subRow);}subRow.innerHTML=matched.subs.map(s=>`<button type="button" class="chip" data-subcat="${s}" style="white-space:nowrap;font-size:12px;padding:5px 10px;">${s}</button>`).join("");subRow.onclick=e=>{const sb=e.target.closest("[data-subcat]");if(!sb)return;const val=sb.getAttribute("data-subcat");const inp=document.querySelector("#searchInput,input[type=search],input[placeholder*=Search i],input[placeholder*=Khoj i]");if(inp){inp.value=val;inp.dispatchEvent(new Event("input",{bubbles:true}));}};}}if(mainEl&&trendEl&&mainEl.parentNode===trendEl.parentNode){trendEl.after(mainEl);}}function renderLayout(){const tab=currentTab();const topbar=document.querySelector("header.topbar,header");const searchEl=document.getElementById("searchWrap");const chipsEl=document.getElementById("categoryChips");const trendEl=document.getElementById("trendingSubBar");const subRow=document.getElementById(SUB_ID);const mainEl=document.getElementById("mainView")||document.querySelector("main");if(tab==="home"){if(topbar)topbar.style.setProperty("display","","important");if(searchEl)searchEl.style.setProperty("display","","important");if(chipsEl)chipsEl.style.setProperty("display","","important");if(trendEl)trendEl.style.setProperty("display","","important");if(subRow)subRow.style.setProperty("display","","important");orderHomeTopToBottom();const oldHdr=document.getElementById(HDR_ID);if(oldHdr)oldHdr.remove();const oldInfo=document.getElementById(INFO_ID);if(oldInfo)oldInfo.remove();const oldSlot=document.getElementById(SLOT_ID);if(oldSlot)oldSlot.remove();return;}if(topbar)topbar.style.setProperty("display","none","important");if(searchEl)searchEl.style.setProperty("display","none","important");if(chipsEl)chipsEl.style.setProperty("display","none","important");if(trendEl)trendEl.style.setProperty("display","none","important");if(subRow)subRow.style.setProperty("display","none","important");if(!mainEl)return;let hdr=document.getElementById(HDR_ID);if(!hdr){hdr=document.createElement("div");hdr.id=HDR_ID;hdr.style.cssText="position:relative;display:flex;align-items:center;justify-content:space-between;padding:9px 12px;margin-bottom:10px;background:#18181b;border:1px solid #27272a;border-radius:12px;";mainEl.prepend(hdr);}const brand=`<div style="display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:16px;color:#f4f4f5;"><span style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:22px;border-radius:6px;background:#ff2b55;color:#fff;font-size:12px;font-weight:800;">Y</span><span>YasChat</span></div>`;if(tab==="chat"){hdr.innerHTML=`${brand}<div style="position:relative;"><button type="button" id="ycHdrHamBtn" aria-label="Chat Menu" style="width:36px;height:34px;border-radius:8px;border:1px solid #3f3f46;background:#222226;color:#f4f4f5;font-size:17px;line-height:1;cursor:pointer;">☰</button><div id="${MENU_ID}" style="display:none;position:absolute;right:0;top:40px;min-width:190px;padding:6px;background:#222226;border:1px solid #3f3f46;border-radius:10px;z-index:80;box-shadow:0 10px 24px rgba(0,0,0,0.45);"><button type="button" data-mact="join-group" style="display:block;width:100%;text-align:left;padding:7px 10px;border:none;border-radius:7px;background:none;color:#10b981;font-weight:600;font-size:13px;cursor:pointer;">Join Group</button><button type="button" data-mact="topics" style="display:block;width:100%;text-align:left;padding:7px 10px;border:none;border-radius:7px;background:none;color:#f4f4f5;font-size:13px;cursor:pointer;">Topics / Community</button><button type="button" data-mact="inbox" style="display:block;width:100%;text-align:left;padding:7px 10px;border:none;border-radius:7px;background:none;color:#f4f4f5;font-size:13px;cursor:pointer;">Inbox</button><button type="button" data-mact="outbox" style="display:block;width:100%;text-align:left;padding:7px 10px;border:none;border-radius:7px;background:none;color:#f4f4f5;font-size:13px;cursor:pointer;">Outbox</button><button type="button" data-mact="starred" style="display:block;width:100%;text-align:left;padding:7px 10px;border:none;border-radius:7px;background:none;color:#f4f4f5;font-size:13px;cursor:pointer;">Starred / Saved</button><button type="button" data-mact="niti" style="display:block;width:100%;text-align:left;padding:7px 10px;border:none;border-radius:7px;background:none;color:#f4f4f5;font-size:13px;cursor:pointer;">Niti</button></div></div>`;let info=document.getElementById(INFO_ID);if(!info){info=document.createElement("div");info.id=INFO_ID;info.style.cssText="display:none;margin-bottom:10px;padding:9px 11px;border-radius:10px;background:#18181b;border:1px solid #27272a;color:#e4e4e7;font-size:12px;line-height:1.45;";hdr.after(info);}let slot=document.getElementById(SLOT_ID);if(!slot){slot=document.createElement("div");slot.id=SLOT_ID;slot.style.marginBottom="10px";slot.innerHTML=CHAT_RAW;(info||hdr).after(slot);const tBtn=slot.querySelector("#yc-toggle-btn");const cNav=slot.querySelector("#yc-chat-menu");if(tBtn&&cNav){tBtn.onclick=()=>{cNav.style.display=(cNav.style.display==="none")?"flex":"none";};}slot.onclick=e=>{const link=e.target.closest("a[href^=\#chat-]");if(!link)return;e.preventDefault();const key=link.getAttribute("href").replace("#chat-","");if(info&&NOTES[key]){info.style.display="block";info.textContent=NOTES[key];}};}const hamBtn=document.getElementById("ycHdrHamBtn");const pop=document.getElementById(MENU_ID);if(hamBtn&&pop){hamBtn.onclick=e=>{e.stopPropagation();pop.style.display=pop.style.display==="block"?"none":"block";};pop.onclick=e=>{const b=e.target.closest("[data-mact]");if(!b)return;const k=b.getAttribute("data-mact");pop.style.display="none";if(info&&NOTES[k]){info.style.display="block";info.textContent=NOTES[k];}};}}else{hdr.innerHTML=brand;const oldPop=document.getElementById(MENU_ID);if(oldPop)oldPop.remove();const oldInfo=document.getElementById(INFO_ID);if(oldInfo)oldInfo.remove();const oldSlot=document.getElementById(SLOT_ID);if(oldSlot)oldSlot.remove();}}document.addEventListener("click",e=>{const pop=document.getElementById(MENU_ID);if(pop&&!e.target.closest("#"+MENU_ID)&&!e.target.closest("#ycHdrHamBtn"))pop.style.display="none";if(e.target.closest(".nav-item,[data-nav],#categoryChips .chip"))setTimeout(renderLayout,60);},true);setInterval(renderLayout,400);window.addEventListener("load",()=>setTimeout(renderLayout,100));})();</script><script id="YC_WHATSAPP_CHAT_STYLE">(function(){const STYLE_ID="ycWaChatCss";function applyWaStyle(){const a=document.querySelector(".nav-item.active,[data-nav].active");const v=(a&&(a.dataset.nav||a.getAttribute("data-nav")||a.textContent)||"").toLowerCase();const isChat=v.includes("chat");let st=document.getElementById(STYLE_ID);if(!isChat){if(st)st.remove();return;}if(!st){st=document.createElement("style");st.id=STYLE_ID;st.textContent="#mainView,#mainView>div,#mainView>section{max-width:100%!important;box-sizing:border-box!important;}#ycTopOrderedHeader{border-radius:10px!important;background:#111b21!important;border-color:#202c33!important;}#yc-chat-wrapper{background:#111b21!important;border-color:#202c33!important;border-radius:10px!important;}#yc-chat-menu a{border-radius:8px!important;}#mainView input,#mainView textarea{background:#202c33!important;color:#e9edef!important;border:1px solid #2a3942!important;border-radius:10px!important;}#mainView button[type=submit],#mainView .send-btn,#mainView [id*=send i]{background:#00a884!important;color:#111b21!important;font-weight:700!important;border-radius:10px!important;}";document.head.appendChild(st);}}setInterval(applyWaStyle,400);window.addEventListener("load",()=>setTimeout(applyWaStyle,100));})();</script><script id="YC_COMPLETE_SHOP_AND_PAYOUT_SUITE">(function(){const STATE={priceTier:"all",zoom:1,slideIdx:0};const EXTRA_CARDS=[{title:"Ayurvedic Immunity & Digestion Tonic",cat:"Health & Medicine",sub:"Ayurveda & Herbal",tier:"LOW",price:"$14",company:"VedHerb Wellness",pros:"Daily routine friendly, herbal blend",cons:"Galat ya unverified link share na karein; doctor ki salah lein"},{title:"Homoeopathic Daily Care Kit",cat:"Health & Medicine",sub:"Homoeopathy",tier:"MEDIUM",price:"$24",company:"Clarion Remedies",pros:"Gentle dilutions, easy guide",cons:"Sahi link hi share karein; niyam ke anusaar upyog karein"},{title:"Smart Productivity & Note App Bundle",cat:"Technology & Apps",sub:"Apps & Software",tier:"LOW",price:"$12",company:"StudioCraft Tools",pros:"Fast mobile workflow, clean UI",cons:"Sirf valid link share karein; fake ya example link na bhejein"},{title:"Personal Budget & Finance Planner",cat:"Finance & Business",sub:"Personal Finance",tier:"HIGH",price:"$49",company:"FinGuide Pro",pros:"Clear expense tracking templates",cons:"Confirmed non-refunded sale par hi 30% commission manya"}];function getCards(){return Array.from(document.querySelectorAll("#mainView .card,#mainView article,#mainView .product-card,#mainView [data-product],#mainView>div>div")).filter(el=>{const txt=(el.textContent||"").trim();const hasPrice=/$s*d+|price|company|pros/i.test(txt);const isOurModal=el.id==="ycProductDetailModal"||el.closest("#ycProductDetailModal");const isChatBox=el.id==="yc-chat-wrapper"||el.id==="ycChatHomeListBox"||el.closest("#yc-chat-wrapper")||el.closest("#ycChatHomeListBox");return hasPrice&&!isOurModal&&!isChatBox&&txt.length>35;});}function applyPriceFilter(){const cards=getCards();cards.forEach(c=>{const t=(c.textContent||"").toLowerCase();const ok=STATE.priceTier==="all"||t.includes(STATE.priceTier);c.style.display=ok?"":"none";});}function ensureThreeDotMenu(){const hdr=document.querySelector("header.topbar,header");if(!hdr||document.getElementById("ycPriceDotWrap"))return;const wrap=document.createElement("div");wrap.id="ycPriceDotWrap";wrap.style.cssText="position:relative;display:inline-flex;align-items:center;margin-left:6px;";wrap.innerHTML=`<button type="button" id="ycPriceDotBtn" aria-label="Price Filter" style="width:32px;height:32px;border-radius:8px;border:1px solid #3f3f46;background:#18181b;color:#f4f4f5;font-size:17px;cursor:pointer;">⋮</button><div id="ycPriceDotMenu" style="display:none;position:fixed;right:12px;top:56px;min-width:165px;padding:6px;background:#18181b;border:1px solid #3f3f46;border-radius:10px;z-index:1200;box-shadow:0 10px 25px rgba(0,0,0,0.5);"><div style="padding:4px 8px;font-size:11px;color:#a1a1aa;">Price Tier</div><button type="button" data-ptier="all" style="display:block;width:100%;text-align:left;padding:7px 9px;border:none;border-radius:7px;background:#27272a;color:#fff;font-size:13px;cursor:pointer;">All Prices</button><button type="button" data-ptier="low" style="display:block;width:100%;text-align:left;padding:7px 9px;border:none;border-radius:7px;background:none;color:#22c55e;font-size:13px;cursor:pointer;">Low</button><button type="button" data-ptier="medium" style="display:block;width:100%;text-align:left;padding:7px 9px;border:none;border-radius:7px;background:none;color:#f59e0b;font-size:13px;cursor:pointer;">Medium</button><button type="button" data-ptier="high" style="display:block;width:100%;text-align:left;padding:7px 9px;border:none;border-radius:7px;background:none;color:#38bdf8;font-size:13px;cursor:pointer;">High</button></div>`;hdr.appendChild(wrap);const btn=wrap.querySelector("#ycPriceDotBtn");const menu=wrap.querySelector("#ycPriceDotMenu");btn.onclick=e=>{e.stopPropagation();menu.style.display=menu.style.display==="block"?"none":"block";};menu.onclick=e=>{const b=e.target.closest("[data-ptier]");if(!b)return;STATE.priceTier=b.getAttribute("data-ptier");menu.style.querySelectorAll("[data-ptier]").forEach(x=>{x.style.background=x.getAttribute("data-ptier")===STATE.priceTier?"#27272a":"none";});menu.style.display="none";applyPriceFilter();};document.addEventListener("click",e=>{if(!e.target.closest("#ycPriceDotWrap"))menu.style.display="none";},true);}function enforce100PayoutGate(){const paypalBtn=Array.from(document.querySelectorAll("button")).find(b=>/save paypal/i.test((b.textContent||"").trim()));if(!paypalBtn||!paypalBtn.parentElement)return;let gate=document.getElementById("yc100PayoutGateBox");if(!gate){gate=document.createElement("div");gate.id="yc100PayoutGateBox";gate.style.cssText="margin-top:10px;padding:10px;border-radius:10px;background:#18181b;border:1px solid #27272a;font-size:12px;color:#e4e4e7;";paypalBtn.parentElement.appendChild(gate);}const balMatch=(document.body.innerText||"").match(/$s*(d+(?:.d+)?)/);const bal=balMatch?parseFloat(balMatch[1]):0;const unlocked=bal>=100;gate.innerHTML=`<div style="margin-bottom:6px;color:${unlocked?"#22c55e":"#f59e0b"};font-weight:600;">Payout Rule: Balance $100.00 hone par hi payment request active hogi (Current: ${bal.toFixed(2)}).</div><button type="button" id="ycRequestPayoutBtn" style="padding:8px 12px;border-radius:8px;border:none;font-weight:700;cursor:${unlocked?"pointer":"not-allowed"};background:${unlocked?"#22c55e":"#3f3f46"};color:${unlocked?"#09090b":"#a1a1aa"};">${unlocked?"Request Payout ($100+ Unlocked)":"Payment Request Locked ($100 Required)"}</button><div id="ycPayoutReqStatus" style="margin-top:6px;color:#38bdf8;"></div>`;const reqBtn=gate.querySelector("#ycRequestPayoutBtn");reqBtn.onclick=()=>{const st=gate.querySelector("#ycPayoutReqStatus");if(!unlocked){st.style.color="#f59e0b";st.textContent="Abhi balance $100.00 se kam hai. $100.00 poore hone par hi payment request bheji ja sakegi.";return;}st.style.color="#22c55e";st.textContent="PayPal payment request record ho gayi hai ($100+ eligible).";};}function buildRelatedBundle(clickedCard){const titleEl=clickedCard.querySelector("h1,h2,h3,h4,.title,.product-title");const mainTitle=(titleEl&&titleEl.textContent||"Featured Product").trim();const rawText=(clickedCard.textContent||"").trim();const items=[{title:mainTitle,sub:"Selected Card",tier:rawText.match(/(LOW|MEDIUM|HIGH)/i)?.[0]?.toUpperCase()||"MEDIUM",price:rawText.match(/$s*d+/)?.[0]||"$29",company:"YasChat Verified Listing",detail:rawText.slice(0,220),commission:"30% Commission (Confirmed Non-Refunded Sale)",warning:"Sahi/galat link jaanch kar hi share karein; example.com ya galat link na bhejein."},...EXTRA_CARDS];return items.slice(0,5);}function openDetailModal(clickedCard){const items=buildRelatedBundle(clickedCard);STATE.slideIdx=0;STATE.zoom=1;let modal=document.getElementById("ycProductDetailModal");if(!modal){modal=document.createElement("div");modal.id="ycProductDetailModal";modal.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:2000;display:flex;align-items:center;justify-content:center;padding:12px;overflow-y:auto;";document.body.appendChild(modal);}const renderModal=()=>{const cur=items[STATE.slideIdx]||items[0];const shareLink=window.location.origin+"/?product="+encodeURIComponent(cur.title);modal.innerHTML=`<div style="background:#121215;color:#f4f4f5;border:1px solid #27272a;border-radius:14px;max-width:440px;width:100%;padding:14px;font-family:sans-serif;max-height:90vh;overflow-y:auto;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><span style="font-weight:700;font-size:14px;color:#38bdf8;">Card ${STATE.slideIdx+1} of ${items.length} (Slide / Zoom)</span><button type="button" id="ycCloseDetailBtn" style="background:#27272a;color:#fff;border:1px solid #3f3f46;border-radius:8px;padding:4px 10px;cursor:pointer;">✕</button></div><div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;"><button type="button" id="ycSlidePrev" style="flex:1;padding:6px;border-radius:8px;border:1px solid #3f3f46;background:#18181b;color:#fff;cursor:pointer;">← Left / Prev</button><button type="button" id="ycSlideNext" style="flex:1;padding:6px;border-radius:8px;border:1px solid #3f3f46;background:#18181b;color:#fff;cursor:pointer;">Next / Right →</button><button type="button" id="ycZoomIn" style="padding:6px 10px;border-radius:8px;border:1px solid #3f3f46;background:#18181b;color:#22c55e;cursor:pointer;">Zoom +</button><button type="button" id="ycZoomOut" style="padding:6px 10px;border-radius:8px;border:1px solid #3f3f46;background:#18181b;color:#f59e0b;cursor:pointer;">Zoom -</button><button type="button" id="ycZoomReset" style="padding:6px 10px;border-radius:8px;border:1px solid #3f3f46;background:#18181b;color:#e4e4e7;cursor:pointer;">1x</button></div><div style="overflow:hidden;border-radius:10px;background:#18181b;border:1px solid #27272a;padding:12px;margin-bottom:10px;"><div id="ycZoomStage" style="transform:scale(${STATE.zoom});transform-origin:center center;transition:transform 0.18s ease;"><div style="font-size:11px;color:#38bdf8;font-weight:700;">${cur.tier} • ${cur.price} • ${cur.company}</div><div style="font-size:16px;font-weight:700;margin:4px 0 6px;">${cur.title}</div><div style="font-size:12px;color:#d4d4d8;line-height:1.45;">${cur.detail}</div></div></div><div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px;">${items.map((it,idx)=>`<button type="button" data-sidx="${idx}" style="flex:0 0 auto;padding:6px 10px;border-radius:8px;border:1px solid ${idx===STATE.slideIdx?"#38bdf8":"#27272a"};background:${idx===STATE.slideIdx?"#1e293b":"#18181b"};color:#f4f4f5;font-size:11px;cursor:pointer;">${idx+1}. ${it.title.slice(0,20)}</button>`).join("")}</div><div style="padding:9px 11px;border-radius:10px;background:#052e16;border:1px solid #166534;color:#bbf7d0;font-size:12px;margin-bottom:8px;"><strong>Commission:</strong> ${cur.commission}</div><div style="padding:9px 11px;border-radius:10px;background:#27272a;border-left:4px solid #f59e0b;color:#fde68a;font-size:12px;margin-bottom:10px;"><strong>Link & Safety:</strong> ${cur.warning}</div><button type="button" id="ycModalShareBtn" style="width:100%;padding:10px;border-radius:10px;border:none;background:#22c55e;color:#09090b;font-weight:700;font-size:13px;cursor:pointer;">Share Link (30% Commission)</button><div id="ycModalShareMsg" style="margin-top:6px;font-size:12px;color:#38bdf8;"></div></div>`;modal.querySelector("#ycCloseDetailBtn").onclick=()=>modal.remove();modal.querySelector("#ycSlidePrev").onclick=()=>{STATE.slideIdx=(STATE.slideIdx-1+items.length)%items.length;STATE.zoom=1;renderModal();};modal.querySelector("#ycSlideNext").onclick=()=>{STATE.slideIdx=(STATE.slideIdx+1)%items.length;STATE.zoom=1;renderModal();};modal.querySelector("#ycZoomIn").onclick=()=>{STATE.zoom=Math.min(1.6,Number((STATE.zoom+0.15).toFixed(2)));renderModal();};modal.querySelector("#ycZoomOut").onclick=()=>{STATE.zoom=Math.max(0.85,Number((STATE.zoom-0.15).toFixed(2)));renderModal();};modal.querySelector("#ycZoomReset").onclick=()=>{STATE.zoom=1;renderModal();};modal.querySelectorAll("[data-sidx]").forEach(b=>{b.onclick=()=>{STATE.slideIdx=Number(b.getAttribute("data-sidx"));STATE.zoom=1;renderModal();};});modal.querySelector("#ycModalShareBtn").onclick=async()=>{try{if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(shareLink);}catch(_){}if(navigator.share){try{await navigator.share({title:cur.title,url:shareLink});return;}catch(_){}}const m=modal.querySelector("#ycModalShareMsg");if(m)m.textContent="Sahi link copy ho gaya hai: "+shareLink;};};renderModal();}document.addEventListener("click",function(e){if(e.target.closest("button,a,input,textarea,select"))return;const card=e.target.closest("#mainView .card,#mainView article,#mainView .product-card,#mainView [data-product],#mainView>div>div");if(!card||card.id==="yc-chat-wrapper"||card.id==="ycChatHomeListBox"||card.closest("#yc-chat-wrapper")||card.closest("#ycChatHomeListBox"))return;const txt=(card.textContent||"").trim();if(/$s*d+|price|company|pros/i.test(txt)&&txt.length>35){openDetailModal(card);}},true);setInterval(()=>{ensureThreeDotMenu();applyPriceFilter();enforce100PayoutGate();},500);window.addEventListener("load",()=>setTimeout(()=>{ensureThreeDotMenu();applyPriceFilter();enforce100PayoutGate();},150));})();</script><script id="YC_FINAL_UX_AND_SAFE_BACK">(function(){const SUB_ID="ycSubCatRow";function getActiveTab(){const a=document.querySelector(".nav-item.active,[data-nav].active");const v=(a&&(a.dataset.nav||a.getAttribute("data-nav")||a.textContent)||"home").toLowerCase();if(v.includes("chat"))return"chat";if(v.includes("book"))return"bookmark";if(v.includes("prof"))return"profile";return"home";}function goHomeTab(){const homeBtn=document.querySelector(".nav-item[data-nav*=home i],[data-nav=home],button[data-nav*=home i],a[data-nav*=home i]")||Array.from(document.querySelectorAll(".nav-item,button,a")).find(el=>/^s*homes*$/i.test((el.textContent||"").trim()));if(homeBtn){homeBtn.click();return true;}return false;}function ensureBackGuard(){if(!window.__ycBackGuarded){window.__ycBackGuarded=true;try{if(!history.state||!history.state.ycGuard){history.replaceState({ycGuard:1,tab:getActiveTab()},"",window.location.href);history.pushState({ycGuard:2,tab:getActiveTab()},"",window.location.href);}}catch(_){}window.addEventListener("popstate",function(){const modal=document.getElementById("ycProductDetailModal");if(modal){modal.remove();}else if(getActiveTab()!=="home"){goHomeTab();}try{history.pushState({ycGuard:2,tab:getActiveTab()},"",window.location.href);}catch(_){}});}}function fixChatInputPlaceholder(){const a=document.querySelector(".nav-item.active,[data-nav].active");const v=(a&&(a.dataset.nav||a.getAttribute("data-nav")||a.textContent)||"").toLowerCase();if(!v.includes("chat"))return;const inp=document.querySelector("#mainView input[type=text],#mainView textarea");if(inp&&(!inp.placeholder||/apna mes/i.test(inp.placeholder))){inp.placeholder="Apna message likhein...";}}function syncAll(){ensureBackGuard();fixChatInputPlaceholder();}document.addEventListener("click",function(e){if(e.target.closest(".nav-item,[data-nav],#ycPriceDotBtn,#ycHdrHamBtn,#yc-toggle-btn")){try{history.pushState({ycGuard:2,tab:getActiveTab()},"",window.location.href);}catch(_){}}},true);setInterval(syncAll,450);window.addEventListener("load",()=>setTimeout(syncAll,120));})();</script></body>
+</body>
 </html>
