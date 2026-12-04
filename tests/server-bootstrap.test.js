@@ -16,16 +16,16 @@ test('server.js passes the Node.js syntax check', () => {
 
 test('server has one listener and only starts when executed directly', () => {
   const source = fs.readFileSync(serverPath, 'utf8');
-  const listeners = source.match(/\\bapp\\.listen\\s*\\(/g) || [];
+  const listeners = source.match(/\bapp\.listen\s*\(/g) || [];
   assert.equal(listeners.length, 1, 'server.js must declare exactly one app.listen()');
-  assert.match(source, /if\\s*\\(require\\.main\\s*===\\s*module\\)/);
-  assert.match(source, /module\\.exports\\s*=\\s*\\{\\s*app\\s*,\\s*startServer\\s*\\}/);
+  assert.match(source, /if\s*\(require\.main\s*===\s*module\)/);
+  assert.match(source, /module\.exports\s*=\s*\{\s*app\s*,\s*startServer\s*\}/);
 });
 
 test('server self-test checks real public readiness endpoints', () => {
   const source = fs.readFileSync(serverPath, 'utf8');
-  assert.match(source, /\\/health/);
-  assert.match(source, /\\/api\\/status/);
-  assert.match(source, /\\/api\\/public-config/);
+  assert.match(source, /\/health/);
+  assert.match(source, /\/api\/status/);
+  assert.match(source, /\/api\/public-config/);
   assert.doesNotMatch(source, /Stage 4 payment summary ok/);
 });
