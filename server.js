@@ -32,6 +32,7 @@ const { URL } = require('url');
 
 const app = express();
 const path = require('path');
+const { connectDatabase } = require('./config/db');
 app.use(express.static(path.join(__dirname, 'public')));
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -123,11 +124,12 @@ app.use((err, req, res, next) => {
   res.status(500).json({ ok: false, error: 'Internal server error' });
 });
 
-const server = 
 // Mounted admin, auth, and product fallback routes
 app.use('/api/auth', require('./routes/adminAuth'));
 app.use('/api/support', require('./routes/supportAdmin'));
 app.use('/api/products', require('./routes/productAdmin'));
+app.use('/api/catalog', require('./routes/catalog'));
+app.use('/api/research', require('./routes/researchSources'));
 app.use('/api/product-engine', require('./routes/productFallbackEngine'));
 // Masked environment secret status check (never exposes raw secrets)
 app.get('/api/product-engine/secrets-status', (req, res) => {
@@ -367,8 +369,12 @@ app.post("/api/chat/messages", (req, res) => {
 });
 // === END YASCHAT_LIVE_COMPAT_ROUTES ===
 
-app.listen(PORT, '127.0.0.1', () => {
-  console.log(`Stage 1 server running at ${parsedBaseUrl.origin}`);
+connectDatabase()
+  .then((status) => console.log(status.connected ? `MongoDB connected: ${status.database}` : `MongoDB not connected: ${status.reason}`))
+  .catch((error) => console.error('MongoDB connection failed; app remains available:', error.message));
+
+const server = app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Super Studio server listening on port ${PORT}`);
 });
 
 if (require.main === module && process.argv.includes('--self-test')) {
