@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YasChat Owner Admin Panel (External)</title>
+  <style>
+    body{margin:0;padding:14px;background:#09090b;color:#f4f4f5;font-family:sans-serif}
+    .card{background:#121216;border:1px solid #27272a;border-radius:12px;padding:12px;margin-bottom:12px}
+    h1{font-size:18px;margin:0 0 6px;color:#38bdf8}
+    h2{font-size:15px;margin:0 0 8px;color:#f4f4f5}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+    .stat{background:#18181b;border:1px solid #27272a;border-radius:10px;padding:8px}
+    .stat small{display:block;color:#a1a1aa;font-size:11px}
+    .stat strong{font-size:15px;color:#22c55e}
+    input,select{width:100%;box-sizing:border-box;padding:9px;margin-bottom:8px;border-radius:8px;border:1px solid #3f3f46;background:#18181b;color:#fff}
+    button{padding:9px 12px;border-radius:8px;border:none;background:#22c55e;color:#09090b;font-weight:700;cursor:pointer}
+    .row{padding:9px;border-radius:9px;background:#18181b;border:1px solid #27272a;margin-bottom:8px;font-size:12px;line-height:1.5}
+    .badge{display:inline-block;padding:2px 7px;border-radius:999px;background:#1e293b;color:#38bdf8;font-size:11px;font-weight:700}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>YasChat Owner Admin Panel (Private Control)</h1>
+    <div style="font-size:12px;color:#a1a1aa;">Yahan poora Owner Commission (100%), User Share (30%), Platform Net (70%), Affiliate Links aur PayPal Payouts control honge.</div>
+    <div class="grid" id="summaryGrid"></div>
+  </div>
+
+  <div class="card">
+    <h2>Naya Product & Affiliate Link Jodein</h2>
+    <input id="pTitle" placeholder="Product Name (jaise: Pure Himalayan Shilajit)" />
+    <select id="pPlat">
+      <option value="clickbank">ClickBank</option>
+      <option value="digistore24">Digistore24</option>
+      <option value="amazon">Amazon</option>
+      <option value="flipkart">Flipkart</option>
+      <option value="shareasale">ShareASale</option>
+    </select>
+    <input id="pUrl" placeholder="Asli Affiliate Link (https://...)" />
+    <input id="pOwnerComm" type="number" step="0.01" placeholder="Owner Total Commission ($) - jaise 100" />
+    <button type="button" id="addBtn">Save Product & Auto-Calculate 30% User Share</button>
+  </div>
+
+  <div class="card">
+    <h2>Links & Commission Split (100% Owner vs 30% User)</h2>
+    <div id="linksList"></div>
+  </div>
+
+  <div class="card">
+    <h2>User PayPal Payouts ($100+ User Balance Eligibility)</h2>
+    <div id="payoutList"></div>
+  </div>
+
+  <script>
+    const KEY = "yc_owner_admin_links_v1";
+    const PAY_KEY = "yc_owner_payouts_v1";
+    function loadLinks() {
+      try {
+        const d = JSON.parse(localStorage.getItem(KEY) || "null");
+        if (Array.isArray(d) && d.length) return d;
+      } catch (_) {}
+      return [
+        { title: "Pure Himalayan Shilajit & Ashwagandha Resin", platform: "digistore24", url: "https://www.digistore24.com/", ownerComm: 100 },
+        { title: "Smart Productivity & Note App Bundle", platform: "clickbank", url: "https://www.clickbank.com/", ownerComm: 50 }
+      ];
+    }
+    function saveLinks(arr) { localStorage.setItem(KEY, JSON.stringify(arr)); }
+    function loadPayouts() {
+      try {
+        const d = JSON.parse(localStorage.getItem(PAY_KEY) || "null");
+        if (Array.isArray(d) && d.length) return d;
+      } catch (_) {}
+      return [
+        { userId: "U101", paypal: "user101@paypal.com", userEarned: 120, status: "Eligible ($100+)" },
+        { userId: "U102", paypal: "user102@paypal.com", userEarned: 30, status: "Locked (<$100)" }
+      ];
+    }
+    function savePayouts(arr) { localStorage.setItem(PAY_KEY, JSON.stringify(arr)); }
+
+    function render() {
+      const links = loadLinks();
+      const payouts = loadPayouts();
+      const totalOwner = links.reduce((s, x) => s + Number(x.ownerComm || 0), 0);
+      const totalUser = totalOwner * 0.30;
+      const totalNet = totalOwner - totalUser;
+      document.getElementById("summaryGrid").innerHTML = `
+        <div class="stat"><small>Owner Gross (100%)</small><strong>$${totalOwner.toFixed(2)}</strong></div>
+        <div class="stat"><small>User Share (30%)</small><strong style="color:#f59e0b">$${totalUser.toFixed(2)}</strong></div>
+        <div class="stat"><small>Your Net (70%)</small><strong style="color:#38bdf8">$${totalNet.toFixed(2)}</strong></div>
+      `;
+      document.getElementById("linksList").innerHTML = links.map((x, i) => {
+        const gross = Number(x.ownerComm || 0);
+        const u30 = gross * 0.30;
+        const o70 = gross - u30;
+        return `<div class="row">
+          <div><span class="badge">${x.platform}</span> <strong>${x.title}</strong></div>
+          <div style="color:#a1a1aa;word-break:break-all;">Link: ${x.url}</div>
+          <div>Owner Total: <strong>$${gross.toFixed(2)}</strong> | User Gets (30%): <strong style="color:#22c55e">$${u30.toFixed(2)}</strong> | Your Net (70%): <strong style="color:#38bdf8">$${o70.toFixed(2)}</strong></div>
+        </div>`;
+      }).join("");
+
+      document.getElementById("payoutList").innerHTML = payouts.map((p, idx) => `
+        <div class="row">
+          <div><strong>User: ${p.userId}</strong> • PayPal: ${p.paypal}</div>
+          <div>User 30% Balance: <strong>$${Number(p.userEarned).toFixed(2)}</strong> • Status: <span class="badge">${p.status}</span></div>
+          ${p.userEarned >= 100 && p.status !== "Paid" ? `<button type="button" onclick="markPaid(${idx})" style="margin-top:6px;">Mark PayPal Paid</button>` : ""}
+        </div>
+      `).join("");
+    }
+    window.markPaid = function(idx) {
+      const p = loadPayouts();
+      if (p[idx]) p[idx].status = "Paid";
+      savePayouts(p);
+      render();
+    };
+    document.getElementById("addBtn").onclick = function() {
+      const title = document.getElementById("pTitle").value.trim();
+      const platform = document.getElementById("pPlat").value;
+      const url = document.getElementById("pUrl").value.trim();
+      const ownerComm = parseFloat(document.getElementById("pOwnerComm").value || "0");
+      if (!title || !url || ownerComm <= 0) { alert("Title, Link aur Owner Commission ($) bharein."); return; }
+      const links = loadLinks();
+      links.unshift({ title, platform, url, ownerComm });
+      saveLinks(links);
+      document.getElementById("pTitle").value = "";
+      document.getElementById("pUrl").value = "";
+      document.getElementById("pOwnerComm").value = "";
+      render();
+    };
+    render();
+  </script>
+</body>
+</html>

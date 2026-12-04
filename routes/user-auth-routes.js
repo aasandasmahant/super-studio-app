@@ -1,5 +1,14 @@
 const express = require('express');
 const router = express.Router();
+
+// SECURITY HOLD: this prototype uses in-memory accounts and exposes no verified
+// email/SMS delivery or persistent session store. Keep every user-auth endpoint
+// unavailable until a reviewed, persistent authentication adapter is installed.
+router.use((req, res) => res.status(503).json({
+  ok: false,
+  code: 'AUTH_NOT_CONFIGURED',
+  message: 'Account login and password recovery are temporarily unavailable until secure server authentication is configured.'
+}));
 const {
   validateUserPassword,
   hashPassword,
