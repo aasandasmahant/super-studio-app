@@ -21,7 +21,8 @@
 7. MongoDB settings accept `MONGO_URI` or `MONGODB_URI`; database defaults to `MangoTV`, collection defaults to `products`.
 8. Catalog reads are limited to 100 active records and project product fields only. No video collection is queried or modified.
 9. Server now binds to `0.0.0.0` for typical hosting ingress; database connection failure does not stop the health/server process.
-10. Added blank environment placeholders; no API keys or database credentials were committed.
+10. Removed both duplicate B2 prototype copies (`frontend_v2/` and `essential_parts/frontend_v2/`) from this branch after confirming their two files were byte-identical mirrors and not used by the active Home. The active `public/index.html` Home was retained.
+11. Added blank environment placeholders; no API keys or database credentials were committed.
 
 ## Validation still required
 - Run `node --check server.js`, `node --check routes/catalog.js`, and `node --check routes/researchSources.js` in Termux.
@@ -34,4 +35,4 @@
 ## Stage 2 exit status
 **Frontend implementation:** committed on this review branch.  
 **Runtime/device verification:** pending.  
-**Main branch:** unchanged; no PR merged and no existing Home or prototype files deleted.
+**Main branch:** unchanged; no PR merged. The duplicate B2 prototype deletion exists only in this review branch; active Home remains.
