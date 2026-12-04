@@ -2,6 +2,15 @@ const express = require('express');
 const crypto = require('crypto');
 const router = express.Router();
 
+// SECURITY HOLD: staff provisioning is not owner-authenticated, state is in-memory,
+// and SMTP delivery is not configured. Disable this entire router rather than
+// exposing OTP previews or unauthenticated staff/session management.
+router.use((req, res) => res.status(503).json({
+  ok: false,
+  code: 'ADMIN_AUTH_NOT_CONFIGURED',
+  message: 'Admin authentication is unavailable until persistent storage, owner authorization and real OTP delivery are configured.'
+}));
+
 const OTP_TTL_MS = 60 * 1000; // 1 minute expiry
 const MAX_ATTEMPTS = 5;
 const LOCK_MS = 10 * 60 * 1000;
