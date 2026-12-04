@@ -57,3 +57,16 @@ Implemented on `stage-3/frontend-screens`:
 **Security improvement:** name-only login/admin shortcut removed from the profile flow; server auth is not yet complete.  
 **Runtime verification:** pending; no claim of production readiness.
 
+
+
+## Stage 3 follow-up: local persistence
+
+Implemented on the same branch:
+- Saved product IDs now persist in browser localStorage and are restored on page load.
+- Bookmark removal updates local storage; storage failures show a clear message.
+- Theme (dark/light) and language preference values persist locally and are restored on page load.
+- Saved product price display uses the catalog currency field.
+- The UI explicitly states that bookmarks/preferences are device/browser-local only; account/cloud synchronization is not implemented.
+- Language selection stores the preference only; full interface translation is still pending.
+
+Validation performed: source-level checks confirmed persistence helpers, save handlers, initialization order, theme CSS, currency display, and navigation entries exist. Runtime browser/Android testing remains pending.
