@@ -36,6 +36,11 @@ function clearSessionCookie(options = {}) {
   return SESSION_COOKIE + '=; ' + cookieOptions({ ...options, maxAgeSeconds: 0 });
 }
 
+function createCsrfCookie(token, { secure = process.env.NODE_ENV === 'production' } = {}) {
+  if (typeof token !== 'string' || !verifyCsrfToken(token, process.env.CSRF_SECRET || '')) throw new Error('A valid signed CSRF token is required.');
+  return CSRF_COOKIE + '=' + encodeURIComponent(token) + '; Path=/; SameSite=Strict' + (secure ? '; Secure' : '');
+}
+
 function createCsrfToken(secret, nonce = crypto.randomBytes(32).toString('base64url')) {
   if (typeof secret !== 'string' || secret.length < 32) throw new Error('CSRF_SECRET must contain at least 32 characters.');
   const signature = crypto.createHmac('sha256', secret).update(nonce).digest('base64url');
@@ -103,8 +108,8 @@ function authenticateSession({ cookieName = SESSION_COOKIE } = {}) {
     try {
       const token = parseCookies(req.headers && req.headers.cookie)[cookieName];
       if (!token) return res.status(401).json({ ok: false, code: 'AUTH_REQUIRED', error: 'Sign-in is required.' });
-      const { AuthSession } = require('../models/AuthSession');
-      const { AuthUser } = require('../models/AuthUser');
+      const AuthSession = require('../models/AuthSession');
+      const AuthUser = require('../models/AuthUser');
       const session = await AuthSession.findOne({
         tokenHash: digestSecret(token),
         revokedAt: null,
@@ -123,6 +128,6 @@ function authenticateSession({ cookieName = SESSION_COOKIE } = {}) {
 
 module.exports = {
   SESSION_COOKIE, CSRF_COOKIE, parseCookies, cookieOptions,
-  createSessionCookie, clearSessionCookie, createCsrfToken,
+  createSessionCookie, clearSessionCookie, createCsrfCookie, createCsrfToken,
   verifyCsrfToken, csrfProtection, createRateLimiter, authenticateSession
 };
