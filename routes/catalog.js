@@ -46,11 +46,16 @@ router.get('/', async (req, res) => {
     const filter = { isActive: { $ne: false } };
     const category = clean(req.query.category, 100);
     const q = clean(req.query.q, 100);
-    if (category && !['all', 'trending'].includes(category.toLowerCase())) { const categoryRx = new RegExp('^' + escapeRegex(category) + '
+    const clauses = [];
+    if (category && !['all', 'trending'].includes(category.toLowerCase())) {
+      const categoryRx = new RegExp('^' + escapeRegex(category) + String.fromCharCode(36), 'i');
+      clauses.push({ $or: [{ category: categoryRx }, { categoryName: categoryRx }, { department: categoryRx }] });
+    }
     if (q) {
       const safe = escapeRegex(q);
-      filter.$or = [{ title: new RegExp(safe, 'i') }, { name: new RegExp(safe, 'i') }, { productName: new RegExp(safe, 'i') }, { description: new RegExp(safe, 'i') }, { brand: new RegExp(safe, 'i') }, { category: new RegExp(safe, 'i') }, { categoryName: new RegExp(safe, 'i') }];
+      clauses.push({ $or: [{ title: new RegExp(safe, 'i') }, { name: new RegExp(safe, 'i') }, { productName: new RegExp(safe, 'i') }, { description: new RegExp(safe, 'i') }, { brand: new RegExp(safe, 'i') }, { category: new RegExp(safe, 'i') }, { categoryName: new RegExp(safe, 'i') }] });
     }
+    if (clauses.length) filter.$and = clauses;
     const docs = await col.find(filter, { projection: {
       title: 1, name: 1, productName: 1, product_title: 1, category: 1, categoryName: 1, department: 1,
       price: 1, salePrice: 1, offerPrice: 1, amount: 1, currency: 1, currencyCode: 1, priceTier: 1,
