@@ -48,6 +48,11 @@ function getAuthState() {
   };
 }
 
+function hashSessionToken(token) {
+  return crypto.createHash("sha256").update(String(token || "")).digest("hex");
+}
+
+
 function recordLog(st, entry) {
   st.loginLogs.unshift({
     id: 'log_' + Date.now() + '_' + crypto.randomBytes(3).toString('hex'),
@@ -218,6 +223,11 @@ router.post('/login/verify-otp', (req, res) => {
     active: true,
     loggedInAt: new Date().toISOString()
   };
+  if (!session.createdAt) session.createdAt = new Date().toISOString();
+  session.expiresAt = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString();
+  if (session.token && !session.tokenHash) {
+    session.tokenHash = hashSessionToken(session.token);
+  }
   st.sessions.unshift(session);
 
   recordLog(st, {
@@ -267,5 +277,57 @@ router.post('/sessions/:sessionId/revoke', (req, res) => {
   recordLog(st, { event: 'SESSION_REVOKED_BY_OWNER', sessionId, email: ses.email, role: ses.role });
   res.json({ ok: true, sessionId, active: false });
 });
+function requireOwner(req, res, next) {
+  const header = req.headers.authorization || "";
+  const match = header.match(/^Bearer\s+([a-f0-9]{48})$/i);
+  if (!match) {
+    return res.status(401).json({ ok: false, error: "owner_authentication_required" });
+  }
+  const state = getAuthState();
+  const incomingHash = hashSessionToken(match[1]);
+  const now = Date.now();
+  const session = (state.sessions || []).find((item) => {
+    if (!item || item.active === false || item.revoked || item.role !== "owner") return false;
+    if (!/^[a-f0-9]{64}$/i.test(item.tokenHash || "")) return false;
+    if (!item.expiresAt || new Date(item.expiresAt).getTime() <= now) {
+      item.active = false;
+      item.revoked = true;
+      return false;
+    }
+    const stored = Buffer.from(item.tokenHash, "hex");
+    const incoming = Buffer.from(incomingHash, "hex");
+    return stored.length === incoming.length && crypto.timingSafeEqual(stored, incoming);
+  });
+  if (!session) {
+    return res.status(401).json({ ok: false, error: "owner_session_invalid_or_expired" });
+  }
+  req.ownerSession = session;
+  next();
+}
+
+router.post("/logout", (req, res) => {
+  const header = req.headers.authorization || "";
+  const match = header.match(/^Bearer\s+([a-f0-9]{48})$/i);
+  if (!match) {
+    return res.status(401).json({ ok: false, error: "invalid_session_token" });
+  }
+  const state = getAuthState();
+  const incomingHash = hashSessionToken(match[1]);
+  const session = (state.sessions || []).find((item) => {
+    if (!item || !/^[a-f0-9]{64}$/i.test(item.tokenHash || "")) return false;
+    const stored = Buffer.from(item.tokenHash, "hex");
+    const incoming = Buffer.from(incomingHash, "hex");
+    return stored.length === incoming.length && crypto.timingSafeEqual(stored, incoming);
+  });
+  if (session) {
+    session.active = false;
+    session.revoked = true;
+    session.revokedAt = new Date().toISOString();
+  }
+  return res.json({ ok: true, message: "Session logged out" });
+});
+
+router.requireOwner = requireOwner;
+
 
 module.exports = router;
