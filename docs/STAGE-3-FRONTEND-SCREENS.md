@@ -96,3 +96,22 @@ Date: 2026-12-04
 5. HttpOnly, Secure, SameSite session cookies; server-side session validation and CSRF protections for state-changing requests.
 6. Owner-only authorization middleware for staff creation, session monitoring and revocation.
 7. Automated tests for success, invalid credentials, expired/replayed OTP, brute-force limits, privilege escalation and logout.
+
+
+## Stage 3 authentication foundation — persistent data layer
+
+Added source files on this branch:
+- `models/AuthUser.js`: normalized unique email, optional unique phone, password hash excluded from normal queries, verification timestamps, status and constrained role enum.
+- `models/AuthSession.js`: stores only a token digest, user reference, expiry and revocation fields; TTL expiry index is declared.
+- `models/AuthChallenge.js`: stores only a challenge digest, purpose, expiry, one-time consumption and attempt count; TTL expiry index is declared.
+- `security/auth-primitives.js`: async Node.js scrypt password hashing/verification, email normalization, password policy, cryptographically random opaque tokens, SHA-256 secret digests and six-digit challenge generation.
+- `tests/auth-primitives.test.js`: Node built-in tests for password policy, hash/verify, token digest and normalization.
+- Added `npm test` script using Node's built-in test runner; no additional package dependency required.
+
+### Activation blockers and safeguards
+- These are model/helper foundations only. No registration/login endpoints have been connected.
+- MongoDB must be configured, and the unique/TTL indexes must be created and verified before production use. Existing DB config has `autoIndex: false`; index migration/initialization is a required next task.
+- Email/SMS provider is not configured. OTP delivery must be implemented before any challenge endpoint is enabled.
+- Secure cookie/session middleware, CSRF protection, rate limiting, owner bootstrap/provisioning and full integration tests remain outstanding.
+- Existing auth endpoints remain intentionally disabled with HTTP 503.
+- Runtime tests have not been run in this GitHub-only change. Run `npm test` in a Node environment before merging.
