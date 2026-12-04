@@ -349,54 +349,66 @@ app.post("/api/chat/messages", (req, res) => {
 });
 // === END YASCHAT_LIVE_COMPAT_ROUTES ===
 
-const server = app.listen(PORT, process.env.HOST || '0.0.0.0', () => {
-  console.log(`Stage 1 server running at ${parsedBaseUrl.origin}`);
-connectDatabase()
-  .then((status) => console.log(status.connected ? `MongoDB connected: ${status.database}` : `MongoDB not connected: ${status.reason}`))
-  .catch((error) => console.error('MongoDB connection failed; app remains available:', error.message));
+// Start exactly one HTTP listener. Importing this file in tests does not bind a port.
+let server = null;
 
-const server = app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Super Studio server listening on port ${PORT}`);
-});
+async function startServer() {
+  if (server) return server;
 
-if (require.main === module && process.argv.includes('--self-test')) {
-  if (process.argv.includes('--self-test')) {
-  setTimeout(async () => {
+  server = app.listen(PORT, process.env.HOST || '0.0.0.0', () => {
+    console.log(`Super Studio server listening on port ${PORT}`);
+  });
+
+  try {
+    const status = await connectDatabase();
+    console.log(status.connected
+      ? `MongoDB connected: ${status.database}`
+      : `MongoDB not connected: ${status.reason}`);
+  } catch (error) {
+    console.error('MongoDB connection failed; app remains available:', error.message);
+  }
+
+  return server;
+}
+
+async function runSelfTest(activeServer) {
+  const base = `http://127.0.0.1:${PORT}`;
+  const checks = [
+    { path: '/health', label: 'health' },
+    { path: '/api/status', label: 'status' },
+    { path: '/api/public-config', label: 'public-config' }
+  ];
+
+  let failed = false;
+  for (const check of checks) {
     try {
-      const healthRes = await fetch(`http://127.0.0.1:${PORT}/health`);
-      const healthData = await healthRes.json();
-      const ownerRes = await fetch(`http://127.0.0.1:${PORT}/api/owner/overview`);
-      const ownerData = await ownerRes.json();
-      console.log('Stage 3 owner overview ok:', ownerData.ok, 'stage:', ownerData.stage);
-      const payRes = await fetch(`http://127.0.0.1:${PORT}/api/payments/summary`);
-      const payData = await payRes.json();
-      console.log('Stage 4 payment summary ok:', payData.ok, 'stage:', payData.stage);
-      const adRes = await fetch(`http://127.0.0.1:${PORT}/api/ads/report`);
-      const adData = await adRes.json();
-      console.log('Stage 5 ad report ok:', adData.ok, 'stage:', adData.stage);
-      const chatRes = await fetch(`http://127.0.0.1:${PORT}/api/chat/analytics`);
-      const chatData = await chatRes.json();
-      console.log('Stage 6 chat analytics ok:', chatData.ok, 'stage:', chatData.stage);
-      const usrRes = await fetch(`http://127.0.0.1:${PORT}/api/users/summary`);
-      const usrData = await usrRes.json();
-      console.log('Stage 7 user support summary ok:', usrData.ok, 'stage:', usrData.stage);
-      const admRes = await fetch(`http://127.0.0.1:${PORT}/admin/meta`);
-      const admData = await admRes.json();
-      console.log('Stage 8 admin frontend ok:', admData.ok, 'stage:', admData.stage);
-      const t9Res = await fetch(`http://127.0.0.1:${PORT}/api/testing/run`);
-      const t9Data = await t9Res.json();
-      console.log('Stage 9 full testing ok:', t9Data.ok, 'stage:', t9Data.stage, 'checks:', t9Data.checks?.length);
-      const f10Res = await fetch(`http://127.0.0.1:${PORT}/api/final/readiness`);
-      const f10Data = await f10Res.json();
-      console.log('Stage 10 localhost final ok:', f10Data.ok, 'stage:', f10Data.stage, 'readyForHosting:', f10Data.localhostFinal?.readyForHosting);
-      console.log('Health check:', healthData);
-      server.close(() => process.exit(healthRes.ok ? 0 : 1));
-    } catch (e) {
-      console.error('Self-test failed:', e.message);
-      server.close(() => process.exit(1));
+      const response = await fetch(base + check.path);
+      const payload = await response.json();
+      const passed = response.ok && payload && payload.ok === true;
+      console.log(`[${passed ? 'PASS' : 'FAIL'}] ${check.label}: HTTP ${response.status}`);
+      if (!passed) failed = true;
+    } catch (error) {
+      failed = true;
+      console.error(`[FAIL] ${check.label}: ${error.message}`);
     }
-  }, 400);
-}
+  }
+
+  await new Promise((resolve) => activeServer.close(resolve));
+  process.exitCode = failed ? 1 : 0;
 }
 
-});
+if (require.main === module) {
+  startServer().then((activeServer) => {
+    if (process.argv.includes('--self-test')) {
+      runSelfTest(activeServer).catch((error) => {
+        console.error('Self-test failed:', error.message);
+        activeServer.close(() => { process.exitCode = 1; });
+      });
+    }
+  }).catch((error) => {
+    console.error('Server startup failed:', error.message);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { app, startServer };
