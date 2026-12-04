@@ -123,7 +123,6 @@ app.use((err, req, res, next) => {
   res.status(500).json({ ok: false, error: 'Internal server error' });
 });
 
-const server = 
 // Mounted admin, auth, and product fallback routes
 app.use('/api/auth', require('./routes/adminAuth'));
 app.use('/api/support', require('./routes/supportAdmin'));
@@ -367,7 +366,7 @@ app.post("/api/chat/messages", (req, res) => {
 });
 // === END YASCHAT_LIVE_COMPAT_ROUTES ===
 
-app.listen(PORT, '127.0.0.1', () => {
+const server = app.listen(PORT, process.env.HOST || '0.0.0.0', () => {
   console.log(`Stage 1 server running at ${parsedBaseUrl.origin}`);
 });
 
