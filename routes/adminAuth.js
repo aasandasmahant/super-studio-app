@@ -174,8 +174,7 @@ router.post('/login/request-otp', (req, res) => {
     ok: true,
     challengeId,
     expiresInSeconds: 60,
-    ownerMailDelivery: 'requires_smtp_config',
-    otpPreviewForDev: otp
+    ownerMailDelivery: 'requires_smtp_config'
   });
 });
 
