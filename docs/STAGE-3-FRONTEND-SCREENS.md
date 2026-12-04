@@ -32,7 +32,28 @@
 - Test widths: 360px, 390px, 412px and desktop.
 - Run JavaScript syntax checks and browser/device tests before marking the stage complete.
 
+## Stage 3 implementation update
+
+Implemented on `stage-3/frontend-screens`:
+- Added a dedicated Discover screen with live-catalog-only results, text search, category and price filters.
+- Added a Notifications screen with an explicit unavailable/empty state; no fake alerts or unread counts.
+- Replaced the Settings information-only dialog route with a real settings screen containing language and appearance controls. The current preference apply is session-only; durable preference storage and full translation are not claimed.
+- Added Discover and Notifications to the navigation and menu while preserving the existing Home product feed.
+- Added a light appearance preview.
+- Removed the name-only login UI path from the profile and removed the client fallback that treated a typed name containing "admin" as an administrator. Secure authentication is clearly marked unavailable until a real server session flow is connected.
+- Did not add video feed or audio/video calling.
+
+## Remaining Stage 3 work
+- Build and connect secure registration/login/OTP/password reset with server-side sessions and role authorization.
+- Persist bookmarks and preferences to the authenticated account.
+- Connect real-time/persistent chat and server-backed profile/referral/commission data.
+- Add notification API integration, delivery/error states and accessibility review.
+- Complete responsive testing at 360px, 390px, 412px and desktop.
+- Run Node syntax checks, browser tests and Android device tests.
+
 ## Stage 3 status
-**Audit and work breakdown:** committed.  
-**Screen implementation:** not yet complete.  
-**Runtime verification:** pending.  
+**Audit and work breakdown:** complete.  
+**Initial screen implementation:** partial; Discover, Notifications and Settings shells added.  
+**Security improvement:** name-only login/admin shortcut removed from the profile flow; server auth is not yet complete.  
+**Runtime verification:** pending; no claim of production readiness.
+
