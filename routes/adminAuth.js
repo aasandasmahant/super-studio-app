@@ -1,5 +1,12 @@
 const express = require('express');
 const crypto = require('crypto');
+const { loadAdminState } = require("../security/admin-state-store");
+let __persistedAdminState = null;
+function getPersistentAdminState() {
+  if (!__persistedAdminState) __persistedAdminState = loadAdminState();
+  return __persistedAdminState;
+}
+
 const router = express.Router();
 
 // SECURITY HOLD: staff provisioning is not owner-authenticated, state is in-memory,
@@ -31,21 +38,23 @@ function verifyPassword(password, storedHash) {
 }
 
 function getAuthState() {
+  const st = getPersistentAdminState();
   if (typeof adminAuthState !== 'undefined' && adminAuthState && typeof adminAuthState === 'object') {
-    if (!Array.isArray(adminAuthState.staff)) adminAuthState.staff = [];
-    if (!Array.isArray(adminAuthState.sessions)) adminAuthState.sessions = [];
-    if (!Array.isArray(adminAuthState.loginLogs)) adminAuthState.loginLogs = [];
-    if (!adminAuthState.pendingOtps || typeof adminAuthState.pendingOtps !== 'object') adminAuthState.pendingOtps = {};
-    if (!adminAuthState.attempts || typeof adminAuthState.attempts !== 'object') adminAuthState.attempts = {};
-    return adminAuthState;
-  }
-  return {
-    staff: [],
-    sessions: [],
-    loginLogs: [],
-    pendingOtps: {},
-    attempts: {}
-  };
+      if (!Array.isArray(adminAuthState.staff)) adminAuthState.staff = [];
+      if (!Array.isArray(adminAuthState.sessions)) adminAuthState.sessions = [];
+      if (!Array.isArray(adminAuthState.loginLogs)) adminAuthState.loginLogs = [];
+      if (!adminAuthState.pendingOtps || typeof adminAuthState.pendingOtps !== 'object') adminAuthState.pendingOtps = {};
+      if (!adminAuthState.attempts || typeof adminAuthState.attempts !== 'object') adminAuthState.attempts = {};
+  
+    }
+    return {
+      staff: [],
+      sessions: [],
+      loginLogs: [],
+      pendingOtps: {},
+      attempts: {}
+    };
+  return st;
 }
 
 function hashSessionToken(token) {
