@@ -46,7 +46,31 @@ router.get('/', async (req, res) => {
     const filter = { isActive: { $ne: false } };
     const category = clean(req.query.category, 100);
     const q = clean(req.query.q, 100);
-    if (category && !['all', 'trending'].includes(category.toLowerCase())) filter.category = new RegExp('^' + escapeRegex(category) + '$', 'i');
+    if (category && !['all', 'trending'].includes(category.toLowerCase())) { const categoryRx = new RegExp('^' + escapeRegex(category) + '
+    if (q) {
+      const safe = escapeRegex(q);
+      filter.$or = [{ title: new RegExp(safe, 'i') }, { name: new RegExp(safe, 'i') }, { productName: new RegExp(safe, 'i') }, { description: new RegExp(safe, 'i') }, { brand: new RegExp(safe, 'i') }, { category: new RegExp(safe, 'i') }, { categoryName: new RegExp(safe, 'i') }];
+    }
+    const docs = await col.find(filter, { projection: {
+      title: 1, name: 1, productName: 1, product_title: 1, category: 1, categoryName: 1, department: 1,
+      price: 1, salePrice: 1, offerPrice: 1, amount: 1, currency: 1, currencyCode: 1, priceTier: 1,
+      timeframe: 1, trendingScore: 1, trending: 1, brand: 1, company: 1, merchant: 1, seller: 1,
+      programUrl: 1, networkUrl: 1, buyUrl: 1, affiliateUrl: 1, productUrl: 1, url: 1, images: 1,
+      imageUrls: 1, image: 1, imageUrl: 1, thumbnail: 1, shortDesc: 1, fullDesc: 1, description: 1,
+      summary: 1, pros: 1, cons: 1, source: 1, network: 1, provider: 1, isActive: 1
+    }}).sort({ trendingScore: -1, updatedAt: -1, createdAt: -1 }).limit(100).toArray();
+    let products = docs.map(normalize).filter(p => p.title);
+    const tier = clean(req.query.priceTier, 20).toLowerCase();
+    if (tier && tier !== 'all') products = products.filter(p => p.priceTier.toLowerCase() === tier);
+    if (String(req.query.trending || '').toLowerCase() === 'true') products = products.filter(p => p.trendingScore > 0).sort((a, b) => b.trendingScore - a.trendingScore);
+    return res.json({ ok: true, connected: true, readOnly: true, count: products.length, products });
+  } catch (error) {
+    console.error('Product catalog read failed:', error.message);
+    return res.status(503).json({ ok: false, connected: false, products: [], message: 'Could not read product catalog.' });
+  }
+});
+module.exports = router;
+, 'i'); filter.$or = [{ category: categoryRx }, { categoryName: categoryRx }, { department: categoryRx }]; }
     if (q) {
       const safe = escapeRegex(q);
       filter.$or = [{ title: new RegExp(safe, 'i') }, { name: new RegExp(safe, 'i') }, { description: new RegExp(safe, 'i') }, { brand: new RegExp(safe, 'i') }, { category: new RegExp(safe, 'i') }];
