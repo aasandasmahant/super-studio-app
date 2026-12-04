@@ -175,6 +175,18 @@
     };
 
     const $ = (id) => document.getElementById(id);
+    const LOCAL_PREFS_KEY = "super-studio.preferences.v1";
+    const LOCAL_BOOKMARKS_KEY = "super-studio.bookmarks.v1";
+    function readLocalJson(key, fallback) { try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (_) { return fallback; } }
+    function saveLocalJson(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (_) { return false; } }
+    function loadLocalPreferences() {
+      const prefs = readLocalJson(LOCAL_PREFS_KEY, {});
+      document.documentElement.dataset.theme = prefs.theme === "light" ? "light" : "dark";
+      state.bookmarks = readLocalJson(LOCAL_BOOKMARKS_KEY, {});
+      if (!state.bookmarks || typeof state.bookmarks !== "object" || Array.isArray(state.bookmarks)) state.bookmarks = {};
+      state.language = prefs.language === "en" ? "en" : "hi";
+    }
+    function saveBookmarks() { return saveLocalJson(LOCAL_BOOKMARKS_KEY, state.bookmarks); }
     const catalogState = { loading: true, connected: false, error: "" };
     function escapeHTML(value) { return String(value == null ? "" : value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").split(String.fromCharCode(34)).join("&quot;"); }
     function safeExternalUrl(value) { try { const u = new URL(String(value || "")); return (u.protocol === "http:" || u.protocol === "https:") ? u.href : ""; } catch (_) { return ""; } }
@@ -399,10 +411,10 @@
         <div class="title">Settings</div>
         <div class="desc">App preferences is device par lagu hoti hain. Account aur payment details tabhi badlenge jab secure server service connect hogi.</div>
         <label for="languageSetting" class="desc">Display language</label>
-        <select class="input" id="languageSetting"><option value="hi">Hindi</option><option value="en">English</option></select>
+        <select class="input" id="languageSetting"><option value="hi" ${state.language !== "en" ? "selected" : ""}>Hindi</option><option value="en" ${state.language === "en" ? "selected" : ""}>English</option></select>
         <label for="themeSetting" class="desc">Appearance</label>
-        <select class="input" id="themeSetting"><option value="dark">Dark</option><option value="light">Light (preview)</option></select>
-        <div class="note-warn">Language translation aur theme preference ka server sync abhi connect nahi hai. Password, role ya payout ko yahan se edit nahi kiya ja sakta.</div>
+        <select class="input" id="themeSetting"><option value="dark" ${document.documentElement.dataset.theme !== "light" ? "selected" : ""}>Dark</option><option value="light" ${document.documentElement.dataset.theme === "light" ? "selected" : ""}>Light</option></select>
+        <div class="note-warn">Language selector preference save karta hai; poore app ka text translation localization task mein hoga. Password, role ya payout yahan edit nahi hote.</div>
         <button class="btn btn-primary" id="saveSettingsBtn">Apply preferences</button>
         <p class="desc" id="settingsStatus" role="status">Preferences sirf is page session ke liye lagu hongi.</p>
       </div></section>`;
@@ -436,13 +448,13 @@
     function renderBookmark() {
       const savedList = PRODUCTS.filter(p => state.bookmarks[p.id]);
       if (!savedList.length) {
-        return `<div class="card"><div class="card-body"><div class="title">Saved Bookmarks</div><div class="desc">Abhi koi product save nahi kiya gaya hai.</div></div></div>`;
+        return `<div class="card"><div class="card-body"><div class="title">Saved Bookmarks</div><div class="desc">Abhi koi product save nahi kiya gaya hai.</div><div class="desc">Saved items isi browser/device mein store hote hain; account sync abhi uplabdh nahi.</div></div></div>`;
       }
       return savedList.map(p => `
         <div class="card">
           <div class="card-body">
             <div class="title" data-open="${p.id}">${p.title}</div>
-            <div class="meta-row"><span>${p.company}</span><span class="price">$${p.price}</span></div>
+            <div class="meta-row"><span>${escapeHTML(p.company)}</span><span class="price">${escapeHTML(p.currency)} ${p.price}</span></div>
             <div class="row-flex">
               <button class="btn" data-open="${p.id}">Open</button>
               <button class="btn" data-save="${p.id}">Remove</button>
@@ -534,7 +546,10 @@
         btn.onclick = () => {
           const id = btn.dataset.save;
           state.bookmarks[id] = !state.bookmarks[id];
+          if (!state.bookmarks[id]) delete state.bookmarks[id];
+          const stored = saveBookmarks();
           render();
+          if (!stored) alert("Browser storage mein save nahi ho saka. Browser privacy setting ya storage space check karein.");
         };
       });
       if ($("spProfileBtn")) {
@@ -543,7 +558,14 @@
       if ($("discoverSearch")) $("discoverSearch").oninput = e => { state.search=e.target.value; render(); $("mainView").querySelector("#discoverSearch")?.focus(); };
       if ($("discoverCategory")) $("discoverCategory").onchange = e => { state.category=e.target.value; render(); };
       if ($("discoverPrice")) $("discoverPrice").onchange = e => { state.priceTier=e.target.value; render(); };
-      if ($("saveSettingsBtn")) $("saveSettingsBtn").onclick = () => { const mode=$("themeSetting").value; document.documentElement.dataset.theme=mode; $("settingsStatus").textContent="Preference is page session mein apply hui. Permanent save abhi connected nahi hai."; };
+      if ($("saveSettingsBtn")) $("saveSettingsBtn").onclick = () => {
+        const mode = $("themeSetting").value === "light" ? "light" : "dark";
+        const language = $("languageSetting").value === "en" ? "en" : "hi";
+        document.documentElement.dataset.theme = mode;
+        state.language = language;
+        const stored = saveLocalJson(LOCAL_PREFS_KEY, { theme: mode, language });
+        $("settingsStatus").textContent = stored ? "Theme aur language preference is device/browser mein save ho gayi." : "Preference save nahi hui. Browser storage setting check karein.";
+      };
       if ($("chatSend")) {
         $("chatSend").onclick = () => {
           const txt = $("chatInput").value.trim();
@@ -677,6 +699,7 @@
       btn.onclick = () => { state.tab = btn.dataset.tab; render(); };
     });
 
+    loadLocalPreferences();
     render();
     loadCatalog();
     syncSession();
