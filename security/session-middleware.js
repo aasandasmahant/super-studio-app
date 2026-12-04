@@ -36,8 +36,8 @@ function clearSessionCookie(options = {}) {
   return SESSION_COOKIE + '=; ' + cookieOptions({ ...options, maxAgeSeconds: 0 });
 }
 
-function createCsrfCookie(token, { secure = process.env.NODE_ENV === 'production' } = {}) {
-  if (typeof token !== 'string' || !verifyCsrfToken(token, process.env.CSRF_SECRET || '')) throw new Error('A valid signed CSRF token is required.');
+function createCsrfCookie(token, { secret = process.env.CSRF_SECRET, secure = process.env.NODE_ENV === 'production' } = {}) {
+  if (typeof token !== 'string' || !verifyCsrfToken(token, secret || '')) throw new Error('A valid signed CSRF token is required.');
   return CSRF_COOKIE + '=' + encodeURIComponent(token) + '; Path=/; SameSite=Strict' + (secure ? '; Secure' : '');
 }
 
