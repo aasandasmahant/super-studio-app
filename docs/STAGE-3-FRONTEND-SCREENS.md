@@ -115,3 +115,20 @@ Added source files on this branch:
 - Secure cookie/session middleware, CSRF protection, rate limiting, owner bootstrap/provisioning and full integration tests remain outstanding.
 - Existing auth endpoints remain intentionally disabled with HTTP 503.
 - Runtime tests have not been run in this GitHub-only change. Run `npm test` in a Node environment before merging.
+
+
+## Stage 3 authentication index setup — explicit migration
+
+Added `scripts/create-auth-indexes.js` and the `npm run auth:indexes` command.
+- Connects using the existing `MONGO_URI` / `MONGODB_URI` configuration and `MONGO_DB_NAME` (default `MangoTV`).
+- Creates the declared unique email and sparse unique phone indexes, session token digest uniqueness, user lookup indexes, and session/challenge TTL indexes.
+- Prints the index names returned by MongoDB after creation so an operator can verify what exists.
+- The operation is non-destructive: it creates indexes only and never drops collections or indexes.
+- If duplicate email/phone values prevent unique-index creation, the command fails and reports the MongoDB error; records must be reviewed and reconciled manually.
+
+Run only after configuring a valid MongoDB connection:
+```bash
+npm run auth:indexes
+```
+
+**Important:** this command has not been run against a live database in this task. The indexes are not confirmed to exist until the command succeeds and its verification output is reviewed. Keep authentication endpoints disabled until the remaining session, CSRF, rate-limit, owner authorization and OTP-delivery controls are implemented and tested.
