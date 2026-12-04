@@ -5,7 +5,7 @@ const DB_NAME = () => process.env.MONGO_DB_NAME || 'MangoTV';
 const COLLECTION = () => process.env.MONGO_PRODUCTS_COLLECTION || 'products';
 const clean = (v, max = 500) => typeof v === 'string' ? v.trim().slice(0, max) : '';
 const first = (...values) => values.find(v => (typeof v === 'string' && v.trim()) || (typeof v === 'number' && Number.isFinite(v)) || (Array.isArray(v) && v.length)) ?? '';
-const escapeRegex = value => value.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&');
+const escapeRegex = value => value.replace(/[.*+?^$()|[\]\\{}]/g, ch => '\\' + ch);
 
 function normalize(doc) {
   const price = Number(first(doc.price, doc.salePrice, doc.offerPrice, doc.amount, 0)) || 0;
