@@ -132,3 +132,22 @@ npm run auth:indexes
 ```
 
 **Important:** this command has not been run against a live database in this task. The indexes are not confirmed to exist until the command succeeds and its verification output is reviewed. Keep authentication endpoints disabled until the remaining session, CSRF, rate-limit, owner authorization and OTP-delivery controls are implemented and tested.
+
+
+## Stage 3 security middleware foundations
+
+Added `security/session-middleware.js`:
+- Parses cookies without adding a cookie-parser dependency.
+- Provides HttpOnly session-cookie creation and clearing helpers with SameSite=Lax and production Secure flag.
+- Provides signed, double-submit CSRF token/cookie helpers. Unsafe methods are rejected unless the CSRF cookie and `X-CSRF-Token` header match and the HMAC signature verifies.
+- Provides a configurable request rate limiter with 429 responses and standard RateLimit headers.
+- Provides database-backed session authentication: validates the opaque session-token digest, revocation/expiry, and active account status before attaching a minimal `req.auth` object.
+
+Added `tests/session-middleware.test.js` for cookie parsing/flags, CSRF signature/tamper detection, and rate-limit behavior.
+
+### Integration and production limitations
+- Middleware is deliberately **not mounted globally** and no authentication endpoint is enabled by this commit. Route-by-route integration must happen only after auditing which endpoints require a signed-in user and which require an owner/staff role.
+- Configure `CSRF_SECRET` with at least 32 random characters before using CSRF helpers.
+- The included rate limiter stores counters in process memory. It is suitable only as a single-process safety layer/test foundation; production multi-instance deployment needs a shared store (for example Redis) and trusted-proxy configuration review.
+- Session-cookie issuance, CSRF bootstrap endpoint, logout/revocation route, role authorization and full API integration tests remain outstanding.
+- No live database, browser, or Android runtime test was performed here. Run `npm test` in a Node environment; keep all auth routes disabled until the full integration and security review passes.
