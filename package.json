@@ -4,7 +4,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "auth:indexes": "node scripts/create-auth-indexes.js"
   },
   "dependencies": {
     "dotenv": "^18.0.10",
