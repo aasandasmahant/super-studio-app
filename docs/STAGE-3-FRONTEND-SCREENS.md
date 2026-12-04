@@ -70,3 +70,29 @@ Implemented on the same branch:
 - Language selection stores the preference only; full interface translation is still pending.
 
 Validation performed: source-level checks confirmed persistence helpers, save handlers, initialization order, theme CSS, currency display, and navigation entries exist. Runtime browser/Android testing remains pending.
+
+
+## Stage 3 security follow-up — authentication safety hold
+
+Date: 2026-12-04
+
+### Changes made on this branch
+- Disabled all `/api/user-auth` endpoints with HTTP 503 and a stable `AUTH_NOT_CONFIGURED` response. The prior prototype used an in-memory account map, allowed password setting without a verified account flow, and returned password-reset codes in API responses.
+- Disabled all `/api/auth` admin-auth endpoints with HTTP 503. The prior router allowed staff provisioning without owner authorization, held staff/OTP/session state in memory, and returned an OTP preview instead of delivering a real email.
+- Disabled `POST /api/login` name-only role assignment. A display name can no longer grant an admin role.
+- Disabled the legacy `POST /api/admin/login` endpoint rather than relying on a predictable development password hash and issuing an unvalidated token.
+
+### Explicitly not complete
+- No real user registration/login, password reset, OTP delivery, secure session cookie, logout/revocation, or cloud account persistence is implemented by this change.
+- No database schema or email/SMS provider has been configured.
+- This is a fail-closed safety measure, not a finished authentication system.
+- Runtime/API tests and Android browser testing remain required before merge.
+
+### Required implementation before enabling authentication
+1. Persistent user and session models with unique normalized email/phone identifiers.
+2. Password hashing using Node.js scrypt or Argon2 with per-user salts and safe parameters.
+3. Verified email/phone OTP delivery through configured provider; never return OTP/reset secrets to clients.
+4. Rate limits, expiry, one-time challenge consumption, attempt counters and generic account-enumeration-safe responses.
+5. HttpOnly, Secure, SameSite session cookies; server-side session validation and CSRF protections for state-changing requests.
+6. Owner-only authorization middleware for staff creation, session monitoring and revocation.
+7. Automated tests for success, invalid credentials, expired/replayed OTP, brute-force limits, privilege escalation and logout.
