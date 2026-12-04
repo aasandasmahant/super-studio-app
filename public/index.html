@@ -6,6 +6,7 @@
   <title>Super Studio — Product Discovery</title>
   <style>
     :root { --bg:#0f0f11; --card:#18181b; --card2:#222226; --text:#f4f4f5; --muted:#a1a1aa; --line:#27272a; --accent:#ff2b55; --ok:#10b981; }
+    :root[data-theme="light"] { --bg:#f4f4f5; --card:#ffffff; --card2:#e4e4e7; --text:#18181b; --muted:#52525b; --line:#d4d4d8; }
     * { box-sizing:border-box; margin:0; padding:0; }
     body { background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,sans-serif; padding-bottom:76px; }
     .topbar { position:sticky; top:0; z-index:30; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; background:rgba(15,15,17,0.96); border-bottom:1px solid var(--line); }
@@ -462,13 +463,8 @@
         <div class="card">
           <div class="card-body">
             <div class="title">User Account</div>
-            <div class="desc">Status: <strong>${state.user.loggedIn ? state.user.name + " (" + state.user.role + ")" : "Logged Out"}</strong></div>
-            <div class="row-flex">
-              <input class="input" id="loginName" placeholder="Aapka naam enter karein" value="${state.user.loggedIn ? state.user.name : ""}" style="flex:1;min-width:170px;" />
-              <button class="btn btn-ok" id="loginBtn">${state.user.loggedIn ? "Switch / Update" : "Login / Sign Up"}</button>
-              ${state.user.loggedIn ? `<button class="btn" id="logoutBtn">Logout</button>` : ""}
-            </div>
-            <div class="desc" style="font-size:12px;">Admin account login karne par seedha <code>/admin</code> par redirect hoga.</div>
+            <div class="desc">Session status: <strong>${state.user.loggedIn ? escapeHTML(state.user.name) : "Not signed in"}</strong></div>
+            <div class="note-warn">Secure registration, password login, OTP verification aur password reset UI tabhi activate hoga jab authenticated session backend connect aur security-tested hoga. Sirf naam likhkar user ya admin login nahi ho sakta.</div>
           </div>
         </div>
 
