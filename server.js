@@ -49,6 +49,14 @@ const defaultDevHash = crypto.createHash('sha256').update('ChangeMe@123456789').
 const adminPasswordHash = rawAdminHash || defaultDevHash;
 
 app.use(express.json({ limit: '1mb' }));
+// Privileged APIs stay fail-closed until persistent owner sessions and role checks are wired.
+const adminApiUnavailable = require('./security/admin-api-guard');
+app.use(['/api/owner', '/api/payments', '/api/ads', '/api/users', '/admin-panel'], adminApiUnavailable);
+
+// Legacy endpoints could otherwise alter referral balances or payout details without a verified account.
+app.post('/api/purchase-confirm', adminApiUnavailable);
+app.post('/api/paypal', adminApiUnavailable);
+
 const ownerAdminRoutes = require('./routes/ownerAdmin');
 app.use('/api/owner', ownerAdminRoutes);
 const paymentAdminRoutes = require('./routes/paymentAdmin');
