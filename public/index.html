@@ -62,7 +62,7 @@
     .modal-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.72); z-index:70; align-items:center; justify-content:center; padding:14px; }
     .modal-backdrop.open { display:flex; }
     .modal-box { width:100%; max-width:520px; max-height:85vh; overflow-y:auto; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; display:flex; flex-direction:column; gap:12px; }
-    .bottom-nav { position:fixed; bottom:0; left:0; right:0; z-index:40; display:grid; grid-template-columns:repeat(4,1fr); background:rgba(15,15,17,0.97); border-top:1px solid var(--line); padding:6px 4px; }
+    .bottom-nav { position:fixed; bottom:0; left:0; right:0; z-index:40; display:grid; grid-template-columns:repeat(6,1fr); background:rgba(15,15,17,0.97); border-top:1px solid var(--line); padding:6px 4px; }
     .nav-item { background:none; border:none; color:var(--muted); display:flex; flex-direction:column; align-items:center; gap:3px; padding:5px 2px; font-size:11px; cursor:pointer; }
     .nav-item span.ic { font-size:18px; }
     .nav-item.active { color:#fff; font-weight:700; }
@@ -105,6 +105,8 @@
     <aside class="drawer" id="drawer">
       <h3>Super Studio Menu</h3>
       <button data-nav="home">🏠 Home Feed</button>
+      <button data-nav="discover">🔎 Discover Products</button>
+      <button data-nav="notifications">🔔 Notifications</button>
       <button data-cat="Health & Ayurveda">🌿 Health & Ayurveda / Jadi-Buti</button>
       <button data-price="low">💵 Low Price Products</button>
       <button data-price="medium">💵 Medium Price Products</button>
@@ -117,7 +119,7 @@
       <button data-info="terms">📄 Terms & Conditions</button>
       <button data-info="about">ℹ️ About Super Studio</button>
       <button data-info="disclaimer">⚠️ Disclaimer</button>
-      <button data-info="settings">⚙️ Settings</button>
+      <button data-nav="settings">⚙️ Settings</button>
       <button id="drawerAuthBtn">🔑 Login / Logout</button>
     </aside>
   </div>
@@ -126,10 +128,12 @@
     <div class="modal-box" id="modalBox"></div>
   </div>
 
-  <nav class="bottom-nav">
+  <nav class="bottom-nav" aria-label="Main navigation">
     <button class="nav-item active" data-tab="home"><span class="ic">🏠</span><span>Home</span></button>
+    <button class="nav-item" data-tab="discover"><span class="ic">🔎</span><span>Discover</span></button>
     <button class="nav-item" data-tab="chat"><span class="ic">💬</span><span>Chat</span></button>
-    <button class="nav-item" data-tab="bookmark"><span class="ic">🔖</span><span>Bookmark</span></button>
+    <button class="nav-item" data-tab="bookmark"><span class="ic">🔖</span><span>Saved</span></button>
+    <button class="nav-item" data-tab="notifications"><span class="ic">🔔</span><span>Alerts</span></button>
     <button class="nav-item" data-tab="profile"><span class="ic">👤</span><span>Profile</span></button>
   </nav>
 
@@ -356,6 +360,60 @@
       return out;
     }
 
+    function renderDiscover() {
+      const list = filteredProducts();
+      return `
+        <section class="card"><div class="card-body">
+          <div class="title">Discover Products</div>
+          <div class="desc">Catalog mein uplabdh products ko naam, category aur company se khojein. Results live catalog se hi aate hain.</div>
+          <input class="input" id="discoverSearch" type="search" placeholder="Product ya company khojein..." value="${escapeHTML(state.search)}" aria-label="Discover products search" />
+          <div class="row-flex">
+            <select class="input" id="discoverCategory" aria-label="Category filter" style="flex:1;min-width:145px;">
+              ${CATEGORIES.map(c => `<option value="${escapeHTML(c)}" ${state.category===c?"selected":""}>${escapeHTML(c)}</option>`).join("")}
+            </select>
+            <select class="input" id="discoverPrice" aria-label="Price filter" style="flex:1;min-width:125px;">
+              <option value="all" ${state.priceTier==="all"?"selected":""}>All prices</option>
+              <option value="low" ${state.priceTier==="low"?"selected":""}>Low</option>
+              <option value="medium" ${state.priceTier==="medium"?"selected":""}>Medium</option>
+              <option value="high" ${state.priceTier==="high"?"selected":""}>High</option>
+            </select>
+          </div>
+          <div class="desc" role="status">${catalogState.loading ? "Catalog load ho raha hai..." : catalogState.connected ? list.length+" products mile" : "Catalog connected nahi hai; live products abhi uplabdh nahi."}</div>
+        </div></section>
+        ${list.length ? renderProductCards(list) : `<div class="card"><div class="card-body"><div class="title">Koi product nahi mila</div><div class="desc">Search ya filters badlein. Demo products nahi dikhaye ja rahe.</div></div></div>`}
+      `;
+    }
+
+    function renderNotifications() {
+      return `<section class="card"><div class="card-body">
+        <div class="title">Notifications</div>
+        <div class="desc">Aapke account notifications yahan dikhengi.</div>
+        <div class="note-warn">Notification service abhi server se connect nahi hai. Isliye koi fake alert ya unread count nahi dikhaya ja raha.</div>
+        <div class="desc">Abhi koi notification uplabdh nahi hai.</div>
+      </div></section>`;
+    }
+
+    function renderSettings() {
+      return `<section class="card"><div class="card-body">
+        <div class="title">Settings</div>
+        <div class="desc">App preferences is device par lagu hoti hain. Account aur payment details tabhi badlenge jab secure server service connect hogi.</div>
+        <label for="languageSetting" class="desc">Display language</label>
+        <select class="input" id="languageSetting"><option value="hi">Hindi</option><option value="en">English</option></select>
+        <label for="themeSetting" class="desc">Appearance</label>
+        <select class="input" id="themeSetting"><option value="dark">Dark</option><option value="light">Light (preview)</option></select>
+        <div class="note-warn">Language translation aur theme preference ka server sync abhi connect nahi hai. Password, role ya payout ko yahan se edit nahi kiya ja sakta.</div>
+        <button class="btn btn-primary" id="saveSettingsBtn">Apply preferences</button>
+        <p class="desc" id="settingsStatus" role="status">Preferences sirf is page session ke liye lagu hongi.</p>
+      </div></section>`;
+    }
+
+    function renderProductCards(list) {
+      return list.map(p => `<article class="card"><div class="media-box">${p.images[0] ? `<img src="${p.images[0]}" alt="${p.title}" data-open="${p.id}" />` : ""}</div>
+        <div class="card-body"><div class="title" data-open="${p.id}">${p.title}</div>
+        <div class="meta-row"><span>${escapeHTML(p.company)}</span><span class="price">${p.currency} ${p.price}</span></div>
+        <div class="desc">${p.shortDesc}</div><div class="actions"><button class="btn" data-open="${p.id}">Details</button><button class="btn" data-save="${p.id}">Save</button></div></div></article>`).join("");
+    }
+
     function renderChat() {
       return `
         <div class="card">
@@ -486,6 +544,10 @@
       if ($("spProfileBtn")) {
         $("spProfileBtn").onclick = () => { state.tab = "profile"; render(); };
       }
+      if ($("discoverSearch")) $("discoverSearch").oninput = e => { state.search=e.target.value; render(); $("mainView").querySelector("#discoverSearch")?.focus(); };
+      if ($("discoverCategory")) $("discoverCategory").onchange = e => { state.category=e.target.value; render(); };
+      if ($("discoverPrice")) $("discoverPrice").onchange = e => { state.priceTier=e.target.value; render(); };
+      if ($("saveSettingsBtn")) $("saveSettingsBtn").onclick = () => { const mode=$("themeSetting").value; document.documentElement.dataset.theme=mode; $("settingsStatus").textContent="Preference is page session mein apply hui. Permanent save abhi connected nahi hai."; };
       if ($("chatSend")) {
         $("chatSend").onclick = () => {
           const txt = $("chatInput").value.trim();
@@ -499,24 +561,7 @@
         $("loginBtn").onclick = async () => {
           const name = $("loginName").value.trim();
           if (!name) return;
-          try {
-            const res = await fetch("/api/login", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ name })
-            });
-            const data = await res.json();
-            if (data.redirectTo) {
-              window.location.href = data.redirectTo;
-              return;
-            }
-            if (data.user) state.user = data.user;
-          } catch (_) {
-            const isAdmin = name.toLowerCase().includes("admin");
-            if (isAdmin) { window.location.href = "/admin"; return; }
-            state.user = { name, role: "user", loggedIn: true };
-          }
-          render();
+          alert("Secure login abhi frontend se connect nahi hai. Sirf naam likhne se account ya admin access nahi milega. Authentication backend integration agle security task mein hoga.");
         };
       }
       if ($("logoutBtn")) {
@@ -557,6 +602,9 @@
       document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.tab === state.tab));
       let html = "";
       if (state.tab === "home") html = renderHome();
+      else if (state.tab === "discover") html = renderDiscover();
+      else if (state.tab === "notifications") html = renderNotifications();
+      else if (state.tab === "settings") html = renderSettings();
       else if (state.tab === "chat") html = renderChat();
       else if (state.tab === "bookmark") html = renderBookmark();
       else if (state.tab === "profile") html = renderProfile();
