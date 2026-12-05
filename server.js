@@ -119,7 +119,7 @@ app.use((err, req, res, next) => {
 });
 
 // Mounted admin, auth, and product fallback routes
-app.use('/api/auth', require('./routes/adminAuth'));
+app.use('/api/auth', require('./routes/auth'));
 app.use('/api/support', require('./routes/supportAdmin'));
 app.use('/api/products', require('./routes/productAdmin'));
 app.use('/api/catalog', require('./routes/catalog'));
