@@ -75,7 +75,7 @@ router.post('/register', registerLimit, requireCsrf, asyncRoute(async (req, res)
 }));
 
 router.post('/login', loginLimit, requireCsrf, asyncRoute(async (req, res) => {
-  await connectDatabase();
+  await ensureDatabase();
   const body = req.body || {};
   const email = auth.normalizeEmail(body.email);
   const password = typeof body.password === 'string' ? body.password : '';
@@ -98,7 +98,7 @@ router.get('/me', sessionTools.authenticateSession(), (req, res) => {
 });
 
 router.post('/logout', requireCsrf, sessionTools.authenticateSession(), asyncRoute(async (req, res) => {
-  await connectDatabase();
+  await ensureDatabase();
   await AuthSession.updateOne({ _id: req.auth.sessionId, revokedAt: null }, { $set: { revokedAt: new Date() } });
   res.append('Set-Cookie', sessionTools.clearSessionCookie({ secure: secureCookie }));
   return res.json({ ok: true, loggedOut: true });
