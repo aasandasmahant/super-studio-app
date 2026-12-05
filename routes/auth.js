@@ -13,7 +13,17 @@ const secureCookie = process.env.NODE_ENV === 'production';
 const registerLimit = sessionTools.createRateLimiter({ windowMs: 15 * 60 * 1000, max: 5 });
 const loginLimit = sessionTools.createRateLimiter({ windowMs: 15 * 60 * 1000, max: 10 });
 
-async function ensureDatabase() {\n  const result = await connectDatabase();\n  if (!result.connected) {\n    const error = new Error('Authentication database is not configured.');\n    error.status = 503;\n    error.code = 'AUTH_DATABASE_NOT_CONFIGURED';\n    throw error;\n  }\n}\n\nfunction asyncRoute(handler) {
+async function ensureDatabase() {
+  const result = await connectDatabase();
+  if (!result || result.connected !== true) {
+    const error = new Error('Authentication database is not configured.');
+    error.status = 503;
+    error.code = 'AUTH_DATABASE_NOT_CONFIGURED';
+    throw error;
+  }
+}
+
+function asyncRoute(handler) {
   return (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 }
 
