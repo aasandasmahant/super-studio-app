@@ -1,0 +1,23 @@
+{
+  "config": {
+    "referralCommissionRate": 0.3,
+    "minPayoutUsd": 100,
+    "payoutProvider": "paypal",
+    "adsEnabled": true,
+    "inFeedAdInterval": 5
+  },
+  "referrals": [],
+  "payouts": [],
+  "ads": [
+    {
+      "id": "ad_default_1",
+      "title": "Featured Partner Deal",
+      "slot": "in_feed",
+      "targetUrl": "https://example.com/deal",
+      "active": true,
+      "impressions": 0,
+      "clicks": 0
+    }
+  ],
+  "auditLog": []
+}
