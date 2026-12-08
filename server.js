@@ -1,3 +1,4 @@
+const { registerChatRoutes } = require("./chat-module");
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -176,3 +177,94 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, "0.0.0.0", () => {
   console.log("Running on http://0.0.0.0:" + PORT);
 });
+
+if (typeof app !== "undefined") registerChatRoutes(app);
+
+
+/* YAS_CHAT_CRASH_GUARD_START */
+process.on("uncaughtException", (err) => { console.error("UNCAUGHT:", err && err.message ? err.message : err); });
+process.on("unhandledRejection", (r) => { console.error("UNHANDLED:", r); });
+/* YAS_CHAT_CRASH_GUARD_END */
+/* YAS_CHAT_STEP3_HOOK_START */
+const { handleChatApi } = require("./yaschat-routes");
+if (typeof server !== "undefined" && server && typeof server.listeners === "function") {
+  const prevReq = server.listeners("request").slice();
+  server.removeAllListeners("request");
+  server.on("request", async (req, res) => {
+    try {
+      if (await handleChatApi(req, res)) return;
+    } catch (err) {
+      if (res.headersSent === false) {
+        res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: false, error: "CHAT_ROUTE_ERROR" }));
+      }
+      return;
+    }
+    for (const fn of prevReq) { await fn.call(server, req, res); }
+  });
+}
+/* YAS_CHAT_STEP3_HOOK_END */
+
+/* YAS_CHAT_STEP4_HOOK_START */
+const { handleChatLive } = require("./yaschat-live");
+if (typeof server !== "undefined" && server && typeof server.listeners === "function") {
+  const prevReq4 = server.listeners("request").slice();
+  server.removeAllListeners("request");
+  server.on("request", async (req, res) => {
+    try {
+      if (handleChatLive(req, res)) return;
+    } catch (err) {
+      if (res.headersSent === false) {
+        res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: false, error: "CHAT_LIVE_ERROR" }));
+      }
+      return;
+    }
+    for (const fn of prevReq4) { await fn.call(server, req, res); }
+  });
+}
+/* YAS_CHAT_STEP4_HOOK_END */
+
+/* YAS_CHAT_STEP5_HOOK_START */
+const { handleChatUi } = require("./yaschat-ui");
+if (typeof server !== "undefined" && server && typeof server.listeners === "function") {
+  const prevReq5 = server.listeners("request").slice();
+  server.removeAllListeners("request");
+  server.on("request", async (req, res) => {
+    try {
+      if (handleChatUi(req, res)) return;
+    } catch (err) {
+      if (res.headersSent === false) {
+        res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
+        res.end("CHAT_UI_ERROR");
+      }
+      return;
+    }
+    for (const fn of prevReq5) { await fn.call(server, req, res); }
+  });
+}
+/* YAS_CHAT_STEP5_HOOK_END */
+
+/* YAS_ENFORCE_429_START */
+const { allowMessageBurst: __yasAllowBurst } = require("./yaschat-live");
+if (typeof server !== "undefined" && server && typeof server.listeners === "function") {
+  const __prevReq429 = server.listeners("request").slice();
+  server.removeAllListeners("request");
+  server.on("request", async (req, res) => {
+    try {
+      const __p = (req && req.url ? req.url : "/").split("?")[0];
+      if (__p === "/api/chat/messages" && req.method === "POST") {
+        const __ip = ((req.headers && req.headers["x-forwarded-for"]) || (req.socket && req.socket.remoteAddress) || "local").toString().split(",")[0].trim();
+        if (!__yasAllowBurst(__ip)) {
+          if (!res.headersSent) {
+            res.writeHead(429, { "Content-Type": "application/json; charset=utf-8" });
+            res.end(JSON.stringify({ ok: false, error: "RATE_LIMITED" }));
+          }
+          return;
+        }
+      }
+    } catch {}
+    for (const __fn of __prevReq429) { await __fn.call(server, req, res); }
+  });
+}
+/* YAS_ENFORCE_429_END */
