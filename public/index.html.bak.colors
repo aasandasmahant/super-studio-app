@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YAS Chat</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #0f0f0f; color: #f1f1f1; padding-bottom: 82px; }
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      display: flex; align-items: center; justify-content: space-between;
+      background: #141414; border-bottom: 1px solid #272727; padding: 10px 12px; gap: 8px;
+    }
+    .top-left { display: flex; align-items: center; gap: 10px; }
+    .icon-btn {
+      background: #222222; color: #f1f1f1; border: 1px solid #333333;
+      border-radius: 8px; min-width: 38px; height: 38px; font-size: 18px;
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .icon-btn:active, .icon-btn.active { background: #dc2626; border-color: #dc2626; color: #ffffff; }
+    .brand-logo {
+      width: 30px; height: 30px; border-radius: 7px; background: #dc2626; color: #ffffff;
+      font-weight: 800; font-size: 17px; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .brand-title { font-weight: 700; font-size: 17px; letter-spacing: 0.2px; white-space: nowrap; }
+    .top-right { display: flex; align-items: center; gap: 8px; position: relative; }
+    .search-wrap { display: none; align-items: center; gap: 6px; }
+    .search-wrap.open { display: flex; }
+    .search-input {
+      width: 145px; background: #1e1e1e; color: #ffffff; border: 1px solid #3f3f3f;
+      border-radius: 18px; padding: 7px 12px; font-size: 13px; outline: none;
+    }
+    .search-input:focus { border-color: #dc2626; }
+    .dots-menu {
+      display: none; position: fixed; right: 12px; top: 56px; z-index: 70;
+      background: #1a1a1a; border: 1px solid #383838; border-radius: 10px;
+      width: 235px; max-width: calc(100vw - 24px);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75); overflow: hidden;
+    }
+    .dots-menu.open { display: block; }
+    .menu-item {
+      width: 100%; text-align: left; background: #1a1a1a; color: #f1f1f1;
+      border: none; border-bottom: 1px solid #2b2b2b; padding: 12px 14px;
+      font-size: 13px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      white-space: nowrap;
+    }
+    .menu-item:last-child { border-bottom: none; }
+    .menu-item:hover, .menu-item.active { background: #2b2b2b; color: #ff6b6b; }
+    .cat-strip-wrap {
+      position: sticky; top: 58px; z-index: 35;
+      background: #121212; border-bottom: 1px solid #242424;
+      padding: 8px 12px; overflow-x: auto; white-space: nowrap;
+      scrollbar-width: none;
+    }
+    .cat-strip-wrap::-webkit-scrollbar { display: none; }
+    .cat-chip {
+      display: inline-block; background: #222222; color: #e5e7eb;
+      border: 1px solid #343434; border-radius: 16px;
+      padding: 6px 12px; margin-right: 8px; font-size: 12px; font-weight: 600;
+      cursor: pointer;
+    }
+    .cat-chip:last-child { margin-right: 0; }
+    .cat-chip.active { background: #f1f1f1; color: #0f0f0f; border-color: #f1f1f1; }
+    .drawer-backdrop {
+      display: none; position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.65);
+    }
+    .drawer-backdrop.open { display: block; }
+    .left-drawer {
+      position: fixed; top: 0; left: -295px; width: 285px; height: 100%; z-index: 55;
+      background: #161616; border-right: 1px solid #2c2c2c; padding: 14px;
+      transition: left 0.2s ease; overflow-y: auto;
+    }
+    .left-drawer.open { left: 0; }
+    .drawer-head {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 12px; margin-bottom: 10px; border-bottom: 1px solid #2b2b2b;
+    }
+    .drawer-section-title {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px;
+      color: #9ca3af; margin: 10px 0 6px;
+    }
+    .drawer-btn {
+      width: 100%; text-align: left; background: #202020; color: #f1f1f1;
+      border: 1px solid #2e2e2e; border-radius: 8px; padding: 10px 12px;
+      margin-bottom: 7px; font-size: 13px; cursor: pointer; display: block; text-decoration: none;
+    }
+    .drawer-btn:hover, .drawer-btn.active { background: #2c2c2c; border-color: #dc2626; color: #ffffff; }
+    .drawer-panel {
+      background: #1b1b1b; border: 1px solid #303030; border-radius: 8px;
+      padding: 10px; margin-bottom: 10px; font-size: 12px; line-height: 1.5; color: #e5e7eb;
+    }
+    .drawer-panel input, .drawer-panel select {
+      width: 100%; background: #111111; color: #ffffff; border: 1px solid #3a3a3a;
+      border-radius: 6px; padding: 7px 9px; font-size: 12px; margin-top: 6px;
+    }
+    .container { max-width: 720px; margin: 0 auto; padding: 12px; }
+    .status-banner {
+      background: #1b1b1b; border: 1px solid #303030; border-radius: 10px;
+      padding: 10px 12px; margin-bottom: 12px; font-size: 13px; color: #e5e7eb;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .small-btn {
+      background: #272727; color: #ffffff; border: 1px solid #404040;
+      border-radius: 6px; padding: 6px 10px; font-size: 12px; cursor: pointer;
+    }
+    .small-btn.red { background: #dc2626; border-color: #dc2626; }
+    .product-card {
+      background: #181818; border: 1px solid #282828; border-radius: 12px;
+      overflow: hidden; margin-bottom: 14px;
+    }
+    .product-thumb {
+      background: #232323; height: 150px; display: flex; align-items: center;
+      justify-content: center; position: relative; color: #d4d4d8; font-size: 15px; font-weight: 600;
+    }
+    .price-badge {
+      position: absolute; right: 10px; bottom: 10px; background: rgba(0,0,0,0.85);
+      color: #ffffff; padding: 4px 10px; border-radius: 6px; font-weight: 700; font-size: 13px;
+    }
+    .product-body { padding: 12px; }
+    .product-title { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+    .product-meta { font-size: 13px; color: #a1a1aa; margin-bottom: 10px; }
+    .card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .ad-slot {
+      background: #1a1712; border: 1px solid #6b5324; color: #fcd34d;
+      border-radius: 10px; padding: 12px; margin-bottom: 14px; font-size: 13px;
+    }
+    .panel-box {
+      display: none; background: #181818; border: 1px solid #2d2d2d;
+      border-radius: 12px; padding: 14px; margin-bottom: 14px;
+    }
+    .panel-box.active { display: block; }
+    .panel-top {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid #2a2a2a;
+    }
+    .chat-tabs { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
+    .chat-log {
+      background: #111111; border: 1px solid #292929; border-radius: 8px;
+      padding: 10px; max-height: 210px; overflow-y: auto; margin-bottom: 10px;
+    }
+    .chat-msg { padding: 6px 8px; border-bottom: 1px solid #202020; font-size: 13px; }
+    .chat-msg:last-child { border-bottom: none; }
+    .chat-form { display: flex; gap: 8px; }
+    .chat-form input {
+      flex: 1; background: #222222; color: #ffffff; border: 1px solid #3a3a3a;
+      border-radius: 8px; padding: 8px 10px; font-size: 13px;
+    }
+    .profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .profile-card {
+      background: #202020; border: 1px solid #343434; border-radius: 10px;
+      padding: 12px; text-align: left; color: #f1f1f1; cursor: pointer;
+    }
+    .profile-card:hover { border-color: #dc2626; background: #262626; }
+    .profile-card strong { display: block; font-size: 14px; margin-bottom: 4px; }
+    .profile-card span { font-size: 12px; color: #a1a1aa; }
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 45;
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      background: #141414; border-top: 1px solid #272727; padding: 6px 4px;
+    }
+    .nav-item {
+      background: transparent; border: none; color: #a1a1aa;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 12px; padding: 5px 4px; cursor: pointer;
+    }
+    .nav-item.active { color: #ffffff; font-weight: 700; }
+    .nav-item.active .nav-ico { color: #ef4444; }
+    .nav-ico { font-size: 18px; }
+    @media (min-width: 768px) {
+      .container { max-width: 920px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
+  <aside id="leftDrawer" class="left-drawer" aria-label="Main Menu">
+    <div class="drawer-head">
+      <strong id="drawerTitle">YAS Chat Menu</strong>
+      <button id="closeDrawerBtn" class="small-btn" type="button">✕</button>
+    </div>
+
+    <div class="drawer-section-title">Account (User ID &amp; Username)</div>
+    <div class="drawer-panel">
+      <div id="authStatusText">Status: Guest</div>
+      <input id="loginUserIdInput" type="text" placeholder="Enter User ID (e.g. U101)" />
+      <input id="loginUsernameInput" type="text" placeholder="Enter Username (e.g. Aasan Das)" />
+      <div style="display:flex;gap:6px;margin-top:8px;">
+        <button id="drawerLoginBtn" class="small-btn red" type="button">Login</button>
+        <button id="drawerLogoutBtn" class="small-btn" type="button">Logout</button>
+      </div>
+    </div>
+
+    <div class="drawer-section-title">Languages (200+)</div>
+    <div class="drawer-panel">
+      <label for="langSelect">Select Language (<span id="langCountLabel">205</span>)</label>
+      <select id="langSelect"></select>
+    </div>
+
+    <div class="drawer-section-title">Legal &amp; Info</div>
+    <button class="drawer-btn legal-btn" type="button" data-doc="privacy">Privacy Policy</button>
+    <button class="drawer-btn legal-btn" type="button" data-doc="disclaimer">Disclaimer</button>
+    <button class="drawer-btn legal-btn" type="button" data-doc="about">About Us</button>
+    <button class="drawer-btn legal-btn" type="button" data-doc="terms">Terms &amp; Conditions</button>
+    <div id="legalBox" class="drawer-panel" style="display:none;"></div>
+  </aside>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button id="hamburgerBtn" class="icon-btn" type="button" aria-label="Menu" title="Menu">☰</button>
+      <div class="brand-logo" aria-label="YAS Logo">Y</div>
+      <span class="brand-title">YAS Chat</span>
+    </div>
+
+    <div class="top-right">
+      <div id="searchWrap" class="search-wrap">
+        <input id="searchInput" class="search-input" type="search" placeholder="Search products..." />
+      </div>
+      <button id="searchToggleBtn" class="icon-btn" type="button" aria-label="Search" title="Search">🔍</button>
+      <button id="dotsBtn" class="icon-btn" type="button" aria-label="Price Options" title="Price Options">⋮</button>
+      <div id="dotsMenu" class="dots-menu" role="menu">
+        <button class="menu-item" type="button" data-price="low"><span>Low Price</span><span>≤ ₹1,500</span></button>
+        <button class="menu-item" type="button" data-price="medium"><span>Medium Price</span><span>₹1,501–₹2,500</span></button>
+        <button class="menu-item" type="button" data-price="high"><span>High Price</span><span>&gt; ₹2,500</span></button>
+        <button class="menu-item" type="button" data-price="all"><span>All Products</span><span>Reset</span></button>
+      </div>
+    </div>
+  </header>
+
+  <div id="categoryStrip" class="cat-strip-wrap" aria-label="All Categories"></div>
+
+  <main class="container">
+    <div id="statusBanner" class="status-banner">
+      <span id="statusText">Loading server data...</span>
+      <button id="resetBtn" class="small-btn" type="button">Reset</button>
+    </div>
+
+    <section id="homeSection">
+      <div id="productList"></div>
+    </section>
+
+    <section id="chatSection" class="panel-box">
+      <div class="panel-top">
+        <div>
+          <h3>YAS Chat Community</h3>
+          <div class="product-meta" style="margin:2px 0 0;">Separate chat hub &amp; chat menu</div>
+        </div>
+        <button class="small-btn back-home-btn" type="button">← Back</button>
+      </div>
+      <div class="chat-tabs">
+        <button class="small-btn red chat-room-btn" type="button" data-room="General Community">General Chat</button>
+        <button class="small-btn chat-room-btn" type="button" data-room="Deals & Referrals">Deals Room</button>
+        <button class="small-btn chat-room-btn" type="button" data-room="Creator Support">Support Room</button>
+        <a class="small-btn" href="/yaschat-clean-chat-menu.html" style="text-decoration:none;">Chat Menu Page</a>
+      </div>
+      <div id="chatRoomTitle" style="font-size:13px;font-weight:700;margin-bottom:6px;color:#ef4444;">Room: General Community</div>
+      <div id="chatLog" class="chat-log"></div>
+      <form id="chatForm" class="chat-form">
+        <input id="chatInput" type="text" placeholder="Type a chat message..." required />
+        <button class="small-btn red" type="submit">Send</button>
+      </form>
+    </section>
+
+    <section id="bookmarkSection" class="panel-box">
+      <div class="panel-top">
+        <h3>Saved Bookmarks</h3>
+        <button class="small-btn back-home-btn" type="button">← Back</button>
+      </div>
+      <div id="bookmarkList" style="font-size:14px;color:#d4d4d8;">No bookmarked items yet.</div>
+    </section>
+
+    <section id="profileSection" class="panel-box">
+      <div class="panel-top">
+        <div>
+          <h3 id="profileHeading">Profile — Aasan Das Mahant</h3>
+          <div id="profileSubText" class="product-meta" style="margin:2px 0 0;">Tap any card below to open its live action</div>
+        </div>
+        <button class="small-btn back-home-btn" type="button">← Back</button>
+      </div>
+      <div class="profile-grid">
+        <button class="profile-card" type="button" data-card="referral">
+          <strong>30% Referral Card</strong>
+          <span>View referral &amp; commission info</span>
+        </button>
+        <button class="profile-card" type="button" data-card="paypal">
+          <strong>PayPal Payout Card</strong>
+          <span>Global payout &amp; $100 threshold</span>
+        </button>
+        <button class="profile-card" type="button" data-card="saved">
+          <strong>Bookmarks Card</strong>
+          <span>Open saved products list</span>
+        </button>
+        <button class="profile-card" type="button" data-card="admin">
+          <strong>Owner Admin Card</strong>
+          <span>Open admin &amp; controls</span>
+        </button>
+      </div>
+      <div id="profileCardOutput" style="display:none;margin-top:12px;padding:12px;border-radius:10px;background:#222222;border:1px solid #383838;font-size:13px;line-height:1.5;"></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Bottom Navigation">
+    <button id="navHome" class="nav-item active" type="button" data-tab="home">
+      <span class="nav-ico">⌂</span>
+      <span>Home</span>
+    </button>
+    <button id="navChat" class="nav-item" type="button" data-tab="chat">
+      <span class="nav-ico">💬</span>
+      <span>Chat</span>
+    </button>
+    <button id="navBookmark" class="nav-item" type="button" data-tab="bookmark">
+      <span class="nav-ico">🔖</span>
+      <span>Bookmark</span>
+    </button>
+    <button id="navProfile" class="nav-item" type="button" data-tab="profile">
+      <span class="nav-ico">👤</span>
+      <span>Profile</span>
+    </button>
+  </nav>
+
+  <script>
+    (function () {
+      let AD_INTERVAL = 5;
+      let products = [];
+
+      const CATEGORIES = [
+        "All Category",
+        "Audio & Mic",
+        "Studio & Gear",
+        "Electronics",
+        "Fashion & Apparel",
+        "Home & Kitchen",
+        "Beauty & Care",
+        "Sports & Fitness",
+        "Books & Learning",
+        "Gaming & Tech",
+        "Travel & Outdoor",
+        "Creator Tools",
+        "Smart Gadgets",
+        "Accessories",
+        "Daily Essentials"
+      ];
+
+      const BASE_LANGS = [
+        "Hindi (हिन्दी)", "English", "Chhattisgarhi", "Bhojpuri", "Bengali", "Marathi", "Telugu", "Tamil",
+        "Gujarati", "Urdu", "Kannada", "Odia", "Malayalam", "Punjabi", "Assamese", "Maithili", "Sanskrit",
+        "Spanish", "French", "German", "Portuguese", "Russian", "Japanese", "Korean", "Arabic", "Chinese (Simplified)",
+        "Chinese (Traditional)", "Turkish", "Vietnamese", "Thai", "Indonesian", "Malay", "Swahili", "Hausa",
+        "Yoruba", "Igbo", "Amharic", "Zulu", "Afrikaans", "Persian", "Pashto", "Kurdish", "Nepali", "Sinhala",
+        "Burmese", "Khmer", "Lao", "Mongolian", "Filipino", "Javanese", "Sundanese", "Cebuano", "Dutch", "Italian",
+        "Polish", "Ukrainian", "Romanian", "Greek", "Czech", "Hungarian", "Swedish", "Norwegian", "Danish", "Finnish",
+        "Hebrew", "Amharic", "Somali", "Tigrinya", "Kinyarwanda", "Wolof", "Fula", "Lingala", "Shona", "Xhosa"
+      ];
+      const ALL_LANGUAGES = [...BASE_LANGS];
+      for (let i = 1; ALL_LANGUAGES.length < 205; i++) {
+        ALL_LANGUAGES.push("Global Dialect / Language #" + i);
+      }
+
+      const LEGAL_DOCS = {
+        privacy: "<strong>Privacy Policy:</strong> Your User ID, Username, selected language, bookmarks, and chat messages are stored for app functionality without selling personal data.",
+        disclaimer: "<strong>Disclaimer:</strong> Product availability, prices, and external links may change. Sponsored slots appear every 5 products.",
+        about: "<strong>About Us:</strong> YAS Chat is a product discovery and community chat platform created by Aasan Das Mahant.",
+        terms: "<strong>Terms & Conditions:</strong> By using YAS Chat, you agree to follow community rules, accurate account details, and applicable terms."
+      };
+
+      const state = {
+        tab: "home",
+        priceFilter: "all",
+        category: "All Category",
+        search: "",
+        bookmarks: new Set(),
+        room: "General Community",
+        messages: {},
+        user: { userId: "", username: "", loggedIn: false },
+        language: "English"
+      };
+
+      try {
+        const savedPref = JSON.parse(localStorage.getItem("yas_pref_v1") || "{}");
+        if (savedPref.user) state.user = savedPref.user;
+        if (savedPref.language) state.language = savedPref.language;
+      } catch (e) {}
+
+      function persistPrefs() {
+        try {
+          localStorage.setItem("yas_pref_v1", JSON.stringify({
+            user: state.user,
+            language: state.language
+          }));
+        } catch (e) {}
+      }
+
+      const productList = document.getElementById("productList");
+      const statusText = document.getElementById("statusText");
+      const dotsBtn = document.getElementById("dotsBtn");
+      const dotsMenu = document.getElementById("dotsMenu");
+      const searchToggleBtn = document.getElementById("searchToggleBtn");
+      const searchWrap = document.getElementById("searchWrap");
+      const searchInput = document.getElementById("searchInput");
+      const hamburgerBtn = document.getElementById("hamburgerBtn");
+      const leftDrawer = document.getElementById("leftDrawer");
+      const drawerBackdrop = document.getElementById("drawerBackdrop");
+      const closeDrawerBtn = document.getElementById("closeDrawerBtn");
+      const categoryStrip = document.getElementById("categoryStrip");
+
+      const sections = {
+        home: document.getElementById("homeSection"),
+        chat: document.getElementById("chatSection"),
+        bookmark: document.getElementById("bookmarkSection"),
+        profile: document.getElementById("profileSection")
+      };
+      const navButtons = Array.from(document.querySelectorAll(".nav-item"));
+
+      function renderCategoryChips() {
+        categoryStrip.innerHTML = CATEGORIES.map(cat => {
+          const active = state.category === cat ? " active" : "";
+          return "<button class=\"cat-chip" + active + "\" type=\"button\" data-cat=\"" + cat + "\">" + cat + "</button>";
+        }).join("");
+
+        categoryStrip.querySelectorAll(".cat-chip").forEach(chip => {
+          chip.addEventListener("click", () => {
+            state.category = chip.dataset.cat;
+            switchTab("home", true);
+            renderCategoryChips();
+            renderFeed();
+          });
+        });
+      }
+
+      function renderLanguages() {
+        const sel = document.getElementById("langSelect");
+        document.getElementById("langCountLabel").textContent = String(ALL_LANGUAGES.length);
+        sel.innerHTML = ALL_LANGUAGES.map(l =>
+          "<option value=\"" + l.replace(/"/g, "&quot;") + "\"" + (l === state.language ? " selected" : "") + ">" + l + "</option>"
+        ).join("");
+        sel.addEventListener("change", () => {
+          state.language = sel.value;
+          persistPrefs();
+          statusText.textContent = "Language: " + state.language;
+        });
+      }
+
+      function renderAuthUI() {
+        const authText = document.getElementById("authStatusText");
+        const uidInp = document.getElementById("loginUserIdInput");
+        const unameInp = document.getElementById("loginUsernameInput");
+        const profHead = document.getElementById("profileHeading");
+        const profSub = document.getElementById("profileSubText");
+
+        uidInp.value = state.user.userId || "";
+        unameInp.value = state.user.username || "";
+
+        if (state.user.loggedIn && (state.user.userId || state.user.username)) {
+          authText.textContent = "Logged in: " + (state.user.username || "User") + " (ID: " + (state.user.userId || "-") + ")";
+          profHead.textContent = "Profile — " + (state.user.username || "Aasan Das Mahant");
+          profSub.textContent = "User ID: " + (state.user.userId || "Guest") + " • Lang: " + state.language;
+        } else {
+          authText.textContent = "Status: Guest";
+          profHead.textContent = "Profile — Aasan Das Mahant";
+          profSub.textContent = "Lang: " + state.language + " • Tap any card below";
+        }
+      }
+
+      function switchTab(tabName, pushHist) {
+        const validTab = sections[tabName] ? tabName : "home";
+        state.tab = validTab;
+        Object.keys(sections).forEach(key => {
+          const isTarget = key === validTab;
+          sections[key].classList.toggle("active", isTarget);
+          if (key === "home") sections[key].style.display = isTarget ? "block" : "none";
+        });
+        navButtons.forEach(btn => btn.classList.toggle("active", btn.dataset.tab === validTab));
+        if (validTab === "bookmark") renderBookmarks();
+        if (validTab === "chat") renderChat();
+        if (validTab === "profile") renderAuthUI();
+        if (pushHist) {
+          try { history.pushState({ yasTab: validTab }, "", "#" + validTab); } catch (e) {}
+        }
+      }
+
+      window.addEventListener("popstate", (event) => {
+        const st = event.state;
+        if (st && st.yasTab && st.yasTab !== "home") {
+          switchTab(st.yasTab, false);
+        } else if (state.tab !== "home") {
+          switchTab("home", false);
+        } else {
+          try { history.pushState({ yasTab: "home" }, "", "#home"); } catch (e) {}
+        }
+      });
+
+      function inferCategory(p) {
+        if (p.category) return p.category;
+        const t = (p.title + " " + p.tag).toLowerCase();
+        if (t.includes("audio") || t.includes("mic")) return "Audio & Mic";
+        if (t.includes("studio") || t.includes("light")) return "Studio & Gear";
+        if (t.includes("4k") || t.includes("gear")) return "Electronics";
+        return "Creator Tools";
+      }
+
+      function renderFeed() {
+        const q = state.search.trim().toLowerCase();
+        const filtered = products.filter(p => {
+          const price = Number(p.price || 0);
+          const cat = inferCategory(p);
+          let okPrice = true;
+          if (state.priceFilter === "low") okPrice = price <= 1500;
+          else if (state.priceFilter === "medium") okPrice = price > 1500 && price <= 2500;
+          else if (state.priceFilter === "high") okPrice = price > 2500;
+
+          const okCat = state.category === "All Category" || cat === state.category;
+          const okSearch = !q || String(p.title || "").toLowerCase().includes(q) || String(p.tag || "").toLowerCase().includes(q) || cat.toLowerCase().includes(q);
+          return okPrice && okCat && okSearch;
+        });
+
+        let html = "";
+        filtered.forEach((p, idx) => {
+          const isSaved = state.bookmarks.has(p.id);
+          const cat = inferCategory(p);
+          html +=
+            "<article class=\"product-card\">" +
+              "<div class=\"product-thumb\">" +
+                "<span>" + p.preview + "</span>" +
+                "<span class=\"price-badge\">₹" + Number(p.price).toLocaleString("en-IN") + "</span>" +
+              "</div>" +
+              "<div class=\"product-body\">" +
+                "<div class=\"product-title\">" + p.title + "</div>" +
+                "<div class=\"product-meta\">" + cat + " • " + p.tag + "</div>" +
+                "<div class=\"card-actions\">" +
+                  "<button class=\"small-btn red btn-detail\" type=\"button\" data-id=\"" + p.id + "\">View Details</button>" +
+                  "<button class=\"small-btn btn-save\" type=\"button\" data-id=\"" + p.id + "\">" + (isSaved ? "Bookmarked ✓" : "Bookmark") + "</button>" +
+                "</div>" +
+              "</div>" +
+            "</article>";
+
+          if ((idx + 1) % AD_INTERVAL === 0) {
+            html += "<div class=\"ad-slot\"><strong>Sponsored Ad</strong> — Shown after every " + AD_INTERVAL + " products (#" + ((idx + 1) / AD_INTERVAL) + ")</div>";
+          }
+        });
+
+        productList.innerHTML = html || "<div class=\"panel-box active\">No matching products found.</div>";
+
+        productList.querySelectorAll(".btn-save").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const res = await fetch("/api/bookmarks/toggle", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id: btn.dataset.id })
+            });
+            const data = await res.json();
+            if (data.ok) {
+              state.bookmarks = new Set(data.bookmarks || []);
+              renderFeed();
+              statusText.textContent = "Saved items: " + state.bookmarks.size;
+            }
+          });
+        });
+
+        productList.querySelectorAll(".btn-detail").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const item = products.find(x => x.id === btn.dataset.id);
+            if (item) statusText.textContent = item.title + " — ₹" + Number(item.price).toLocaleString("en-IN");
+          });
+        });
+
+        const pLabel = state.priceFilter === "all" ? "All" : state.priceFilter.toUpperCase();
+        statusText.textContent = state.category + " | Price: " + pLabel + (q ? " | Search: \"" + state.search + "\"" : "") + " (" + filtered.length + " items)";
+      }
+
+      function renderBookmarks() {
+        const box = document.getElementById("bookmarkList");
+        const items = products.filter(p => state.bookmarks.has(p.id));
+        if (items.length === 0) {
+          box.innerHTML = "No bookmarked items yet. Tap Bookmark on any product card.";
+          return;
+        }
+        box.innerHTML = items.map(p =>
+          "<div style=\"display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #2a2a2a;\">" +
+            "<div><strong>" + p.title + "</strong><div style=\"font-size:12px;color:#a1a1aa;\">₹" + Number(p.price).toLocaleString("en-IN") + "</div></div>" +
+            "<button class=\"small-btn remove-bm\" data-id=\"" + p.id + "\" type=\"button\">Remove</button>" +
+          "</div>"
+        ).join("");
+        box.querySelectorAll(".remove-bm").forEach(b => {
+          b.addEventListener("click", async () => {
+            const res = await fetch("/api/bookmarks/toggle", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id: b.dataset.id })
+            });
+            const data = await res.json();
+            if (data.ok) {
+              state.bookmarks = new Set(data.bookmarks || []);
+              renderBookmarks();
+              renderFeed();
+            }
+          });
+        });
+      }
+
+      function renderChat() {
+        document.getElementById("chatRoomTitle").textContent = "Room: " + state.room;
+        const log = document.getElementById("chatLog");
+        const list = state.messages[state.room] || [];
+        log.innerHTML = list.map(m => "<div class=\"chat-msg\">" + m + "</div>").join("");
+        log.scrollTop = log.scrollHeight;
+      }
+
+      function closeMenus() {
+        dotsMenu.classList.remove("open");
+        leftDrawer.classList.remove("open");
+        drawerBackdrop.classList.remove("open");
+      }
+
+      hamburgerBtn.addEventListener("click", () => {
+        dotsMenu.classList.remove("open");
+        leftDrawer.classList.add("open");
+        drawerBackdrop.classList.add("open");
+      });
+      closeDrawerBtn.addEventListener("click", closeMenus);
+      drawerBackdrop.addEventListener("click", closeMenus);
+
+      document.getElementById("drawerLoginBtn").addEventListener("click", () => {
+        const uid = document.getElementById("loginUserIdInput").value.trim();
+        const uname = document.getElementById("loginUsernameInput").value.trim();
+        if (!uid && !uname) return;
+        state.user = { userId: uid, username: uname || uid, loggedIn: true };
+        persistPrefs();
+        renderAuthUI();
+        statusText.textContent = "Logged in as " + state.user.username;
+      });
+
+      document.getElementById("drawerLogoutBtn").addEventListener("click", () => {
+        state.user = { userId: "", username: "", loggedIn: false };
+        persistPrefs();
+        renderAuthUI();
+        statusText.textContent = "Logged out";
+      });
+
+      const legalBox = document.getElementById("legalBox");
+      document.querySelectorAll(".legal-btn[data-doc]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const docKey = btn.dataset.doc;
+          document.querySelectorAll(".legal-btn").forEach(b => b.classList.toggle("active", b === btn));
+          legalBox.style.display = "block";
+          legalBox.innerHTML = LEGAL_DOCS[docKey] || "";
+        });
+      });
+
+      dotsBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        dotsMenu.classList.toggle("open");
+      });
+
+      document.querySelectorAll(".menu-item[data-price]").forEach(item => {
+        item.addEventListener("click", () => {
+          state.priceFilter = item.dataset.price;
+          document.querySelectorAll(".menu-item[data-price]").forEach(m => m.classList.toggle("active", m === item));
+          dotsMenu.classList.remove("open");
+          switchTab("home", true);
+          renderFeed();
+        });
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!dotsMenu.contains(e.target) && e.target !== dotsBtn) {
+          dotsMenu.classList.remove("open");
+        }
+      });
+
+      searchToggleBtn.addEventListener("click", () => {
+        searchWrap.classList.toggle("open");
+        if (searchWrap.classList.contains("open")) searchInput.focus();
+      });
+
+      searchInput.addEventListener("input", () => {
+        state.search = searchInput.value;
+        switchTab("home", false);
+        renderFeed();
+      });
+
+      document.getElementById("resetBtn").addEventListener("click", () => {
+        state.priceFilter = "all";
+        state.category = "All Category";
+        state.search = "";
+        searchInput.value = "";
+        document.querySelectorAll(".menu-item[data-price]").forEach(m => m.classList.remove("active"));
+        renderCategoryChips();
+        switchTab("home", false);
+        renderFeed();
+      });
+
+      document.querySelectorAll(".back-home-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchTab("home", false));
+      });
+
+      document.querySelectorAll(".chat-room-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.room = btn.dataset.room;
+          document.querySelectorAll(".chat-room-btn").forEach(b => b.classList.toggle("red", b === btn));
+          renderChat();
+        });
+      });
+
+      document.getElementById("chatForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const inp = document.getElementById("chatInput");
+        const val = inp.value.trim();
+        if (!val) return;
+        const sender = state.user.loggedIn && state.user.username ? state.user.username : "You";
+        const res = await fetch("/api/chat/message", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ room: state.room, text: sender + ": " + val })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          state.messages[state.room] = data.messages || [];
+          inp.value = "";
+          renderChat();
+        }
+      });
+
+      const profileCardOutput = document.getElementById("profileCardOutput");
+      document.querySelectorAll(".profile-card[data-card]").forEach(card => {
+        card.addEventListener("click", () => {
+          const type = card.dataset.card;
+          profileCardOutput.style.display = "block";
+          if (type === "referral") {
+            profileCardOutput.innerHTML = "<strong>30% Referral Commission</strong><br/>Confirmed non-refunded referral purchases earn 30% commission.";
+          } else if (type === "paypal") {
+            profileCardOutput.innerHTML = "<strong>PayPal Payouts</strong><br/>Global payouts via PayPal once eligible balance reaches $100.";
+          } else if (type === "saved") {
+            profileCardOutput.innerHTML = "<strong>Saved Bookmarks: " + state.bookmarks.size + "</strong><br/><button id=\"openBmFromCard\" class=\"small-btn red\" style=\"margin-top:8px;\" type=\"button\">Open Bookmarks Tab</button>";
+            document.getElementById("openBmFromCard").addEventListener("click", () => switchTab("bookmark", true));
+          } else if (type === "admin") {
+            profileCardOutput.innerHTML = "<strong>Owner Admin Access</strong><br/><a href=\"/owner-admin.html\" class=\"small-btn red\" style=\"display:inline-block;margin-top:8px;text-decoration:none;\">Open Owner Admin Panel</a>";
+          }
+        });
+      });
+
+      navButtons.forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab, true));
+      });
+
+      async function bootFromServer() {
+        renderCategoryChips();
+        renderLanguages();
+        renderAuthUI();
+        try {
+          const [pRes, sRes] = await Promise.all([fetch("/api/products"), fetch("/api/state")]);
+          const pData = await pRes.json();
+          const sData = await sRes.json();
+          if (pData.ok) {
+            products = pData.products || [];
+            AD_INTERVAL = Number(pData.adInterval || 5);
+          }
+          if (sData.ok && sData.state) {
+            state.bookmarks = new Set(sData.state.bookmarks || []);
+            state.room = sData.state.room || "General Community";
+            state.messages = sData.state.messages || {};
+          }
+        } catch (e) {
+          statusText.textContent = "Server connection error";
+        }
+        try {
+          history.replaceState({ yasTab: "home" }, "", "#home");
+          history.pushState({ yasTab: "home" }, "", "#home");
+        } catch (e) {}
+        renderFeed();
+        renderChat();
+      }
+
+      bootFromServer();
+    })();
+  </script>
+</body>
+</html>

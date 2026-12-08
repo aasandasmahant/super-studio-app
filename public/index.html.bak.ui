@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YAS Chat - Home</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  body { background: #0f0f0f; color: #ffffff; padding-bottom: 68px; }
+  header { position: sticky; top: 0; background: #141414; padding: 10px 12px; border-bottom: 1px solid #272727; z-index: 20; }
+  .top-bar { display: flex; align-items: center; gap: 8px; }
+  .logo-badge { background: #ff0000; color: #fff; font-weight: 800; width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  .brand-title { font-size: 16px; font-weight: 700; color: #ffffff; margin-right: 4px; white-space: nowrap; }
+  .search-input { flex: 1; background: #222222; border: 1px solid #303030; color: #fff; padding: 7px 12px; border-radius: 20px; font-size: 13px; outline: none; }
+  .chips-row { display: flex; gap: 8px; overflow-x: auto; padding-top: 10px; scrollbar-width: none; }
+  .chips-row::-webkit-scrollbar { display: none; }
+  .chip { background: #272727; color: #f1f1f1; padding: 6px 12px; border-radius: 8px; font-size: 12px; white-space: nowrap; border: none; cursor: pointer; }
+  .chip.active { background: #ffffff; color: #0f0f0f; font-weight: 700; }
+  .feed { padding: 12px; display: grid; grid-template-columns: 1fr; gap: 14px; }
+  .yt-card { background: #181818; border-radius: 12px; overflow: hidden; border: 1px solid #262626; }
+  .thumb-box { height: 170px; background: #222222; display: flex; align-items: center; justify-content: center; color: #bdbdbd; font-size: 14px; position: relative; }
+  .price-pill { position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,0.85); color: #4ade80; padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+  .card-info { padding: 10px 12px; }
+  .card-title { font-size: 15px; font-weight: 600; color: #fff; margin-bottom: 3px; }
+  .card-sub { font-size: 12px; color: #aaaaaa; }
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: 58px; background: #141414; border-top: 1px solid #272727; display: flex; justify-content: space-around; align-items: center; z-index: 30; }
+  .nav-item { background: none; border: none; color: #9e9e9e; font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; flex: 1; padding: 6px 0; }
+  .nav-item.active { color: #ffffff; font-weight: 700; }
+  .nav-icon { font-size: 18px; line-height: 1; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top-bar">
+    <div class="logo-badge">Y</div>
+    <span class="brand-title">YAS Chat</span>
+    <input class="search-input" type="text" placeholder="Search products & deals..." />
+  </div>
+  <div class="chips-row">
+    <button class="chip active">All</button>
+    <button class="chip">Trending</button>
+    <button class="chip">Low Price</button>
+    <button class="chip">Medium</button>
+    <button class="chip">High Price</button>
+    <button class="chip">Deals</button>
+  </div>
+</header>
+<main class="feed" id="feed">
+  <div class="yt-card">
+    <div class="thumb-box">Featured Product Preview<span class="price-pill">₹1,299</span></div>
+    <div class="card-info">
+      <div class="card-title">Smart Audio & Daily Picks</div>
+      <div class="card-sub">Trending • Verified Listing</div>
+    </div>
+  </div>
+  <div class="yt-card">
+    <div class="thumb-box">Recommended Item Preview<span class="price-pill">₹2,199</span></div>
+    <div class="card-info">
+      <div class="card-title">Top Rated Gear</div>
+      <div class="card-sub">Recommended • Best Value</div>
+    </div>
+  </div>
+</main>
+<nav class="bottom-nav">
+  <button class="nav-item active" onclick="switchNav(this, 'Home')"><span class="nav-icon">🏠</span><span>Home</span></button>
+  <button class="nav-item" onclick="switchNav(this, 'Chat')"><span class="nav-icon">💬</span><span>Chat</span></button>
+  <button class="nav-item" onclick="switchNav(this, 'Bookmark')"><span class="nav-icon">🔖</span><span>Bookmark</span></button>
+  <button class="nav-item" onclick="switchNav(this, 'Profile')"><span class="nav-icon">👤</span><span>Profile</span></button>
+</nav>
+<script>
+function switchNav(btn, tab) {
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+</script>
+</body>
+</html>

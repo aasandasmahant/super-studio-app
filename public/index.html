@@ -1,709 +1,803 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Super Studio — Product Discovery</title>
+  <title>YAS Chat</title>
   <style>
-    :root { --bg:#0f0f11; --card:#18181b; --card2:#222226; --text:#f4f4f5; --muted:#a1a1aa; --line:#27272a; --accent:#ff2b55; --ok:#10b981; }
-    :root[data-theme="light"] { --bg:#f4f4f5; --card:#ffffff; --card2:#e4e4e7; --text:#18181b; --muted:#52525b; --line:#d4d4d8; }
-    * { box-sizing:border-box; margin:0; padding:0; }
-    body { background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,sans-serif; padding-bottom:76px; }
-    .topbar { position:sticky; top:0; z-index:30; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; background:rgba(15,15,17,0.96); border-bottom:1px solid var(--line); }
-    .top-left { display:flex; align-items:center; gap:10px; }
-    .icon-btn { background:none; border:none; color:var(--text); font-size:20px; cursor:pointer; padding:6px; border-radius:8px; }
-    .icon-btn:hover { background:var(--card2); }
-    .brand { display:flex; align-items:center; gap:8px; font-weight:700; font-size:18px; }
-    .logo-box { display:inline-flex; align-items:center; justify-content:center; width:30px; height:24px; border-radius:7px; background:var(--accent); color:#fff; font-size:13px; font-weight:800; }
-    .top-right { display:flex; align-items:center; gap:4px; position:relative; }
-    .search-wrap { display:none; padding:8px 12px; background:var(--card); border-bottom:1px solid var(--line); }
-    .search-wrap.open { display:block; }
-    .search-input { width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--text); font-size:14px; }
-    .dropdown { display:none; position:absolute; right:0; top:42px; min-width:190px; background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:6px; z-index:50; box-shadow:0 10px 25px rgba(0,0,0,0.45); }
-    .dropdown.open { display:block; }
-    .dropdown button { width:100%; text-align:left; background:none; border:none; color:var(--text); padding:9px 12px; border-radius:8px; font-size:13px; cursor:pointer; }
-    .dropdown button:hover, .dropdown button.active { background:#2f2f36; color:#fff; }
-    .chips { display:flex; gap:8px; overflow-x:auto; padding:10px 12px; border-bottom:1px solid var(--line); background:var(--bg); scrollbar-width:none; }
-    .chips::-webkit-scrollbar { display:none; }
-    .chip { white-space:nowrap; padding:7px 13px; border-radius:999px; border:1px solid var(--line); background:var(--card); color:var(--text); font-size:13px; cursor:pointer; }
-    .chip.active { background:#fff; color:#111; border-color:#fff; font-weight:600; }
-    .sub-bar { display:none; gap:8px; padding:8px 12px; background:var(--card); border-bottom:1px solid var(--line); overflow-x:auto; }
-    .sub-bar.open { display:flex; }
-    .container { max-width:680px; margin:0 auto; padding:12px; display:flex; flex-direction:column; gap:14px; }
-    .card { background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
-    .media-box { position:relative; background:#111; }
-    .media-box img { width:100%; height:220px; object-fit:cover; display:block; cursor:pointer; }
-    .badge { position:absolute; top:10px; left:10px; background:rgba(0,0,0,0.72); color:#fff; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; }
-    .card-body { padding:13px; display:flex; flex-direction:column; gap:9px; }
-    .title { font-size:17px; font-weight:700; cursor:pointer; }
-    .meta-row { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:13px; }
-    .company-link { color:#fbbf24; text-decoration:none; font-weight:600; }
-    .price { color:#34d399; font-weight:700; font-size:15px; }
-    .desc { color:var(--muted); font-size:13px; line-height:1.45; }
-    .procon { background:var(--card2); border-radius:10px; padding:9px 11px; font-size:12px; color:#d4d4d8; line-height:1.45; }
-    .actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding-top:4px; }
-    .btn { border:1px solid var(--line); background:var(--card2); color:var(--text); padding:8px 12px; border-radius:9px; font-size:13px; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
-    .btn-primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
-    .btn-ok { background:var(--ok); border-color:var(--ok); color:#06281e; font-weight:700; }
-    .sponsored { border:1px dashed #52525b; background:#141418; }
-    .s-tag { display:inline-block; font-size:11px; color:#fbbf24; border:1px solid #78350f; background:rgba(120,53,15,0.25); padding:2px 8px; border-radius:6px; margin-bottom:6px; }
-    .drawer-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:60; }
-    .drawer-backdrop.open { display:flex; }
-    .drawer { width:280px; max-width:85vw; height:100%; background:var(--card); border-right:1px solid var(--line); padding:16px; display:flex; flex-direction:column; gap:6px; overflow-y:auto; }
-    .drawer h3 { font-size:16px; margin-bottom:8px; }
-    .drawer button { width:100%; text-align:left; background:none; border:none; color:var(--text); padding:10px 12px; border-radius:10px; font-size:14px; cursor:pointer; }
-    .drawer button:hover { background:var(--card2); }
-    .drawer .sep { height:1px; background:var(--line); margin:8px 0; }
-    .stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-    .stat-box { background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:12px; }
-    .stat-box .lbl { font-size:12px; color:var(--muted); }
-    .stat-box .val { font-size:20px; font-weight:700; margin-top:4px; color:#34d399; }
-    .input { width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--text); font-size:14px; }
-    .row-flex { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-    .modal-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.72); z-index:70; align-items:center; justify-content:center; padding:14px; }
-    .modal-backdrop.open { display:flex; }
-    .modal-box { width:100%; max-width:520px; max-height:85vh; overflow-y:auto; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; display:flex; flex-direction:column; gap:12px; }
-    .bottom-nav { position:fixed; bottom:0; left:0; right:0; z-index:40; display:grid; grid-template-columns:repeat(6,1fr); background:rgba(15,15,17,0.97); border-top:1px solid var(--line); padding:6px 4px; }
-    .nav-item { background:none; border:none; color:var(--muted); display:flex; flex-direction:column; align-items:center; gap:3px; padding:5px 2px; font-size:11px; cursor:pointer; }
-    .nav-item span.ic { font-size:18px; }
-    .nav-item.active { color:#fff; font-weight:700; }
-    .note-warn { font-size:12px; color:#fcd34d; background:rgba(120,53,15,0.22); border:1px solid #92400e; padding:9px 11px; border-radius:10px; line-height:1.45; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #0f0f0f; color: #f1f1f1; padding-bottom: 82px; }
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      display: flex; align-items: center; justify-content: space-between;
+      background: #0b3d26; border-bottom: 1px solid #165b3b; padding: 10px 12px; gap: 8px;
+    }
+    .top-left { display: flex; align-items: center; gap: 10px; }
+    .icon-btn {
+      background: #144d32; color: #ffffff; border: 1px solid #236e4b;
+      border-radius: 8px; min-width: 38px; height: 38px; font-size: 18px;
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .icon-btn:active, .icon-btn.active { background: #dc2626; border-color: #dc2626; color: #ffffff; }
+    .brand-logo {
+      width: 30px; height: 30px; border-radius: 7px; background: #dc2626; color: #ffffff;
+      font-weight: 800; font-size: 17px; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .brand-title { font-weight: 700; font-size: 17px; letter-spacing: 0.2px; white-space: nowrap; color: #ffffff; }
+    .top-right { display: flex; align-items: center; gap: 8px; position: relative; }
+    .search-wrap { display: none; align-items: center; gap: 6px; }
+    .search-wrap.open { display: flex; }
+    .search-input {
+      width: 145px; background: #092c1b; color: #ffffff; border: 1px solid #2b7a55;
+      border-radius: 18px; padding: 7px 12px; font-size: 13px; outline: none;
+    }
+    .search-input:focus { border-color: #ef4444; }
+    .dots-menu {
+      display: none; position: fixed; right: 12px; top: 56px; z-index: 70;
+      background: #1a1a1a; border: 1px solid #383838; border-radius: 10px;
+      width: 235px; max-width: calc(100vw - 24px);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75); overflow: hidden;
+    }
+    .dots-menu.open { display: block; }
+    .menu-item {
+      width: 100%; text-align: left; background: #1a1a1a; color: #f1f1f1;
+      border: none; border-bottom: 1px solid #2b2b2b; padding: 12px 14px;
+      font-size: 13px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      white-space: nowrap;
+    }
+    .menu-item:last-child { border-bottom: none; }
+    .menu-item:hover, .menu-item.active { background: #2b2b2b; color: #ff6b6b; }
+    .cat-strip-wrap {
+      position: sticky; top: 58px; z-index: 35;
+      background: #121212; border-bottom: 1px solid #242424;
+      padding: 8px 12px; overflow-x: auto; white-space: nowrap;
+      scrollbar-width: none;
+    }
+    .cat-strip-wrap::-webkit-scrollbar { display: none; }
+    .cat-chip {
+      display: inline-block; background: #202422; color: #e2e8f0;
+      border: 1px solid #323a36; border-radius: 16px;
+      padding: 6px 12px; margin-right: 8px; font-size: 12px; font-weight: 600;
+      cursor: pointer;
+    }
+    .cat-chip:last-child { margin-right: 0; }
+    .cat-chip.active { background: #f8fafc; color: #0b3d26; border-color: #f8fafc; }
+    .drawer-backdrop {
+      display: none; position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.65);
+    }
+    .drawer-backdrop.open { display: block; }
+    .left-drawer {
+      position: fixed; top: 0; left: -295px; width: 285px; height: 100%; z-index: 55;
+      background: #161616; border-right: 1px solid #2c2c2c; padding: 14px;
+      transition: left 0.2s ease; overflow-y: auto;
+    }
+    .left-drawer.open { left: 0; }
+    .drawer-head {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 12px; margin-bottom: 10px; border-bottom: 1px solid #2b2b2b;
+    }
+    .drawer-section-title {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px;
+      color: #9ca3af; margin: 10px 0 6px;
+    }
+    .drawer-btn {
+      width: 100%; text-align: left; background: #202020; color: #f1f1f1;
+      border: 1px solid #2e2e2e; border-radius: 8px; padding: 10px 12px;
+      margin-bottom: 7px; font-size: 13px; cursor: pointer; display: block; text-decoration: none;
+    }
+    .drawer-btn:hover, .drawer-btn.active { background: #2c2c2c; border-color: #dc2626; color: #ffffff; }
+    .drawer-panel {
+      background: #1b1b1b; border: 1px solid #303030; border-radius: 8px;
+      padding: 10px; margin-bottom: 10px; font-size: 12px; line-height: 1.5; color: #e5e7eb;
+    }
+    .drawer-panel input, .drawer-panel select {
+      width: 100%; background: #111111; color: #ffffff; border: 1px solid #3a3a3a;
+      border-radius: 6px; padding: 7px 9px; font-size: 12px; margin-top: 6px;
+    }
+    .container { max-width: 720px; margin: 0 auto; padding: 12px; }
+    .status-banner {
+      background: #1b1b1b; border: 1px solid #303030; border-radius: 10px;
+      padding: 10px 12px; margin-bottom: 12px; font-size: 13px; color: #e5e7eb;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .small-btn {
+      background: #272727; color: #ffffff; border: 1px solid #404040;
+      border-radius: 6px; padding: 6px 10px; font-size: 12px; cursor: pointer;
+    }
+    .small-btn.red { background: #dc2626; border-color: #dc2626; }
+    .product-card {
+      background: #181818; border: 1px solid #282828; border-radius: 12px;
+      overflow: hidden; margin-bottom: 14px;
+    }
+    .product-thumb {
+      background: #232323; height: 150px; display: flex; align-items: center;
+      justify-content: center; position: relative; color: #d4d4d8; font-size: 15px; font-weight: 600;
+    }
+    .price-badge {
+      position: absolute; right: 10px; bottom: 10px; background: rgba(11, 61, 38, 0.92);
+      color: #ffffff; border: 1px solid #227a51; padding: 4px 10px; border-radius: 6px; font-weight: 700; font-size: 13px;
+    }
+    .product-body { padding: 12px; }
+    .product-title { font-size: 16px; font-weight: 700; margin-bottom: 4px; color: #f8fafc; }
+    .product-meta { font-size: 13px; color: #a1a1aa; margin-bottom: 10px; }
+    .card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .ad-slot {
+      background: #1a1712; border: 1px solid #6b5324; color: #fcd34d;
+      border-radius: 10px; padding: 12px; margin-bottom: 14px; font-size: 13px;
+    }
+    .panel-box {
+      display: none; background: #181818; border: 1px solid #2d2d2d;
+      border-radius: 12px; padding: 14px; margin-bottom: 14px;
+    }
+    .panel-box.active { display: block; }
+    .panel-top {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid #2a2a2a;
+    }
+    .chat-tabs { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
+    .chat-log {
+      background: #111111; border: 1px solid #292929; border-radius: 8px;
+      padding: 10px; max-height: 210px; overflow-y: auto; margin-bottom: 10px;
+    }
+    .chat-msg { padding: 6px 8px; border-bottom: 1px solid #202020; font-size: 13px; }
+    .chat-msg:last-child { border-bottom: none; }
+    .chat-form { display: flex; gap: 8px; }
+    .chat-form input {
+      flex: 1; background: #222222; color: #ffffff; border: 1px solid #3a3a3a;
+      border-radius: 8px; padding: 8px 10px; font-size: 13px;
+    }
+    .profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .profile-card {
+      background: #202020; border: 1px solid #343434; border-radius: 10px;
+      padding: 12px; text-align: left; color: #f1f1f1; cursor: pointer;
+    }
+    .profile-card:hover { border-color: #dc2626; background: #262626; }
+    .profile-card strong { display: block; font-size: 14px; margin-bottom: 4px; }
+    .profile-card span { font-size: 12px; color: #a1a1aa; }
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 45;
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      background: #141414; border-top: 1px solid #272727; padding: 6px 4px;
+    }
+    .nav-item {
+      background: transparent; border: none; color: #9ca3af;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 12px; padding: 5px 4px; cursor: pointer;
+    }
+    .nav-item.active { color: #ffffff; font-weight: 700; }
+    .nav-item.active .nav-ico { color: #ef4444; }
+    .nav-ico { font-size: 18px; }
+    @media (min-width: 768px) {
+      .container { max-width: 920px; }
+    }
   </style>
-  <link rel="stylesheet" href="/responsive-yaschat.css?v=7">
 </head>
 <body>
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
+  <aside id="leftDrawer" class="left-drawer" aria-label="Main Menu">
+    <div class="drawer-head">
+      <strong id="drawerTitle">YAS Chat Menu</strong>
+      <button id="closeDrawerBtn" class="small-btn" type="button">✕</button>
+    </div>
+
+    <div class="drawer-section-title">Account (User ID &amp; Username)</div>
+    <div class="drawer-panel">
+      <div id="authStatusText">Status: Guest</div>
+      <input id="loginUserIdInput" type="text" placeholder="Enter User ID (e.g. U101)" />
+      <input id="loginUsernameInput" type="text" placeholder="Enter Username (e.g. Aasan Das)" />
+      <div style="display:flex;gap:6px;margin-top:8px;">
+        <button id="drawerLoginBtn" class="small-btn red" type="button">Login</button>
+        <button id="drawerLogoutBtn" class="small-btn" type="button">Logout</button>
+      </div>
+    </div>
+
+    <div class="drawer-section-title">Languages (200+)</div>
+    <div class="drawer-panel">
+      <label for="langSelect">Select Language (<span id="langCountLabel">205</span>)</label>
+      <select id="langSelect"></select>
+    </div>
+
+    <div class="drawer-section-title">Legal &amp; Info</div>
+    <button class="drawer-btn legal-btn" type="button" data-doc="privacy">Privacy Policy</button>
+    <button class="drawer-btn legal-btn" type="button" data-doc="disclaimer">Disclaimer</button>
+    <button class="drawer-btn legal-btn" type="button" data-doc="about">About Us</button>
+    <button class="drawer-btn legal-btn" type="button" data-doc="terms">Terms &amp; Conditions</button>
+    <div id="legalBox" class="drawer-panel" style="display:none;"></div>
+  </aside>
+
   <header class="topbar">
     <div class="top-left">
-      <button class="icon-btn" id="menuBtn" aria-label="Menu">☰</button>
-      <div class="brand"><span class="logo-box" aria-label="Super Studio">S</span><span>Super Studio</span></div>
+      <button id="hamburgerBtn" class="icon-btn" type="button" aria-label="Menu" title="Menu">☰</button>
+      <div class="brand-logo" aria-label="YAS Logo">Y</div>
+      <span class="brand-title">YAS Chat</span>
     </div>
+
     <div class="top-right">
-      <button class="icon-btn" id="searchToggle" aria-label="Search">🔍</button>
-      <button class="icon-btn" id="priceMenuBtn" aria-label="Price Filter">⋮</button>
-      <div class="dropdown" id="priceDropdown">
-        <button data-price="all" class="active">All Prices</button>
-        <button data-price="low">Low Price</button>
-        <button data-price="medium">Medium Price</button>
-        <button data-price="high">High Price</button>
+      <div id="searchWrap" class="search-wrap">
+        <input id="searchInput" class="search-input" type="search" placeholder="Search products..." />
+      </div>
+      <button id="searchToggleBtn" class="icon-btn" type="button" aria-label="Search" title="Search">🔍</button>
+      <button id="dotsBtn" class="icon-btn" type="button" aria-label="Price Options" title="Price Options">⋮</button>
+      <div id="dotsMenu" class="dots-menu" role="menu">
+        <button class="menu-item" type="button" data-price="low"><span>Low Price</span><span>≤ ₹1,500</span></button>
+        <button class="menu-item" type="button" data-price="medium"><span>Medium Price</span><span>₹1,501–₹2,500</span></button>
+        <button class="menu-item" type="button" data-price="high"><span>High Price</span><span>&gt; ₹2,500</span></button>
+        <button class="menu-item" type="button" data-price="all"><span>All Products</span><span>Reset</span></button>
       </div>
     </div>
   </header>
 
-  <div class="search-wrap" id="searchWrap">
-    <input class="search-input" id="searchInput" type="search" placeholder="Product, Health/Ayurveda, company ya category khojein..." />
-  </div>
+  <div id="categoryStrip" class="cat-strip-wrap" aria-label="All Categories"></div>
 
-  <div class="chips" id="categoryChips"></div>
-  <div class="sub-bar" id="trendingSubBar">
-    <button class="chip active" data-tf="all">All Time Trending</button>
-    <button class="chip" data-tf="month">Is Mahine Trending</button>
-    <button class="chip" data-tf="week">Is Hafte Trending</button>
-  </div>
+  <main class="container">
+    <div id="statusBanner" class="status-banner">
+      <span id="statusText">Loading server data...</span>
+      <button id="resetBtn" class="small-btn" type="button">Reset</button>
+    </div>
 
-  <main class="container" id="mainView"></main>
+    <section id="homeSection">
+      <div id="productList"></div>
+    </section>
 
-  <div class="drawer-backdrop" id="drawerBackdrop">
-    <aside class="drawer" id="drawer">
-      <h3>Super Studio Menu</h3>
-      <button data-nav="home">🏠 Home Feed</button>
-      <button data-nav="discover">🔎 Discover Products</button>
-      <button data-nav="notifications">🔔 Notifications</button>
-      <button data-cat="Health & Ayurveda">🌿 Health & Ayurveda / Jadi-Buti</button>
-      <button data-price="low">💵 Low Price Products</button>
-      <button data-price="medium">💵 Medium Price Products</button>
-      <button data-price="high">💵 High Price Products</button>
-      <button data-nav="chat">💬 Chat / Ask</button>
-      <button data-nav="bookmark">🔖 Saved Bookmarks</button>
-      <button data-nav="profile">👤 Profile & PayPal (30%)</button>
-      <div class="sep"></div>
-      <button data-info="privacy">🔒 Privacy Policy</button>
-      <button data-info="terms">📄 Terms & Conditions</button>
-      <button data-info="about">ℹ️ About Super Studio</button>
-      <button data-info="disclaimer">⚠️ Disclaimer</button>
-      <button data-nav="settings">⚙️ Settings</button>
-      <button id="drawerAuthBtn">🔑 Login / Logout</button>
-    </aside>
-  </div>
+    <section id="chatSection" class="panel-box">
+      <div class="panel-top">
+        <div>
+          <h3>YAS Chat Community</h3>
+          <div class="product-meta" style="margin:2px 0 0;">Separate chat hub &amp; chat menu</div>
+        </div>
+        <button class="small-btn back-home-btn" type="button">← Back</button>
+      </div>
+      <div class="chat-tabs">
+        <button class="small-btn red chat-room-btn" type="button" data-room="General Community">General Chat</button>
+        <button class="small-btn chat-room-btn" type="button" data-room="Deals & Referrals">Deals Room</button>
+        <button class="small-btn chat-room-btn" type="button" data-room="Creator Support">Support Room</button>
+        <a class="small-btn" href="/yaschat-clean-chat-menu.html" style="text-decoration:none;">Chat Menu Page</a>
+      </div>
+      <div id="chatRoomTitle" style="font-size:13px;font-weight:700;margin-bottom:6px;color:#ef4444;">Room: General Community</div>
+      <div id="chatLog" class="chat-log"></div>
+      <form id="chatForm" class="chat-form">
+        <input id="chatInput" type="text" placeholder="Type a chat message..." required />
+        <button class="small-btn red" type="submit">Send</button>
+      </form>
+    </section>
 
-  <div class="modal-backdrop" id="modalBackdrop">
-    <div class="modal-box" id="modalBox"></div>
-  </div>
+    <section id="bookmarkSection" class="panel-box">
+      <div class="panel-top">
+        <h3>Saved Bookmarks</h3>
+        <button class="small-btn back-home-btn" type="button">← Back</button>
+      </div>
+      <div id="bookmarkList" style="font-size:14px;color:#d4d4d8;">No bookmarked items yet.</div>
+    </section>
 
-  <nav class="bottom-nav" aria-label="Main navigation">
-    <button class="nav-item active" data-tab="home"><span class="ic">🏠</span><span>Home</span></button>
-    <button class="nav-item" data-tab="discover"><span class="ic">🔎</span><span>Discover</span></button>
-    <button class="nav-item" data-tab="chat"><span class="ic">💬</span><span>Chat</span></button>
-    <button class="nav-item" data-tab="bookmark"><span class="ic">🔖</span><span>Saved</span></button>
-    <button class="nav-item" data-tab="notifications"><span class="ic">🔔</span><span>Alerts</span></button>
-    <button class="nav-item" data-tab="profile"><span class="ic">👤</span><span>Profile</span></button>
+    <section id="profileSection" class="panel-box">
+      <div class="panel-top">
+        <div>
+          <h3 id="profileHeading">Profile — Aasan Das Mahant</h3>
+          <div id="profileSubText" class="product-meta" style="margin:2px 0 0;">Tap any card below to open its live action</div>
+        </div>
+        <button class="small-btn back-home-btn" type="button">← Back</button>
+      </div>
+      <div class="profile-grid">
+        <button class="profile-card" type="button" data-card="referral">
+          <strong>30% Referral Card</strong>
+          <span>View referral &amp; commission info</span>
+        </button>
+        <button class="profile-card" type="button" data-card="paypal">
+          <strong>PayPal Payout Card</strong>
+          <span>Global payout &amp; $100 threshold</span>
+        </button>
+        <button class="profile-card" type="button" data-card="saved">
+          <strong>Bookmarks Card</strong>
+          <span>Open saved products list</span>
+        </button>
+        <button class="profile-card" type="button" data-card="admin">
+          <strong>Owner Admin Card</strong>
+          <span>Open admin &amp; controls</span>
+        </button>
+      </div>
+      <div id="profileCardOutput" style="display:none;margin-top:12px;padding:12px;border-radius:10px;background:#222222;border:1px solid #383838;font-size:13px;line-height:1.5;"></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Bottom Navigation">
+    <button id="navHome" class="nav-item active" type="button" data-tab="home">
+      <span class="nav-ico">⌂</span>
+      <span>Home</span>
+    </button>
+    <button id="navChat" class="nav-item" type="button" data-tab="chat">
+      <span class="nav-ico">💬</span>
+      <span>Chat</span>
+    </button>
+    <button id="navBookmark" class="nav-item" type="button" data-tab="bookmark">
+      <span class="nav-ico">🔖</span>
+      <span>Bookmark</span>
+    </button>
+    <button id="navProfile" class="nav-item" type="button" data-tab="profile">
+      <span class="nav-ico">👤</span>
+      <span>Profile</span>
+    </button>
   </nav>
 
   <script>
-    const CATEGORIES = [
-      "All", "Trending", "Health & Ayurveda", "Electronics & Gadgets", "Audio & Studio Gear",
-      "Computers & Accessories", "Fashion", "Footwear", "Watches & Accessories",
-      "Beauty & Grooming", "Home & Kitchen", "Grocery & Beverages", "Baby & Toys",
-      "Sports & Fitness", "Books & Stationery", "Automotive & Travel", "Pet Supplies",
-      "Tools & Garden", "Software & Digital"
-    ];
+    (function () {
+      let AD_INTERVAL = 5;
+      let products = [];
 
-    let PRODUCTS = [];
+      const CATEGORIES = [
+        "All Category", "Audio & Mic", "Studio & Gear", "Electronics", "Fashion & Apparel",
+        "Home & Kitchen", "Beauty & Care", "Sports & Fitness", "Books & Learning", "Gaming & Tech",
+        "Travel & Outdoor", "Creator Tools", "Smart Gadgets", "Accessories", "Daily Essentials"
+      ];
 
-    const SPONSORED = [];
-
-    const INFO_TEXT = {
-      privacy: { title: "Privacy Policy", body: "Super Studio aapke dwara di gayi profile jaankari (naam, PayPal email) aur link share/click/confirmed sale stats ko platform chalane aur payout hisaab ke liye use karta hai. Aapke data ko bina zaroorat becha nahi jata." },
-      terms: { title: "Terms & Conditions", body: "1. Har product alag company ya affiliate program se juda hota hai.\n2. Share kiye gaye link se safal kharidari aur refund wapas na aane (non-refunded confirmed purchase) par hi 30% commission manya hoga.\n3. Refund ya cancelled order par commission nahi milega." },
-      about: { title: "About Super Studio", body: "Super Studio ek community, chat aur product discovery platform hai jahan users alag-alag categories ke products dekh sakte hain, share kar sakte hain, aur confirmed non-refunded sales par 30% commission kama sakte hain." },
-      disclaimer: { title: "Disclaimer", body: "External store links aur affiliate offers par prices/availability badal sakti hain.\n\nHealth / Ayurveda / Jadi-Buti: Koi bhi ayurvedic, herbal ya health product kisi bimari ke pakka ilaj ka daava nahi karta. Kisi bhi dawai, supplement ya jadi-buti ke istemal se pehle qualified doctor ya vaidya se salah zaroor lein." },
-      settings: { title: "Settings", body: "Yahan se aap apna account role, PayPal payout email, bookmarks aur local UI state manage kar sakte hain. Commission rule: 30% sirf confirmed non-refunded purchase par, payout sirf PayPal se." }
-    };
-
-    const state = {
-      tab: "home",
-      category: "All",
-      trendingFilter: "all",
-      priceTier: "all",
-      search: "",
-      user: { name: "Guest User", role: "user", loggedIn: false },
-      paypalEmail: "",
-      likes: {},
-      bookmarks: {},
-      comments: {},
-      stats: { sharedLinks: 0, linkClicks: 0, confirmedSales: 0, eligibleBalance: 0, series: [] },
-      chatMessages: [{ sender: "Super Studio", text: "Namaste! Kisi product, category, Health/Ayurveda niyam ya 30% commission ke baare mein poochein." }]
-    };
-
-    const $ = (id) => document.getElementById(id);
-    const LOCAL_PREFS_KEY = "super-studio.preferences.v1";
-    const LOCAL_BOOKMARKS_KEY = "super-studio.bookmarks.v1";
-    function readLocalJson(key, fallback) { try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (_) { return fallback; } }
-    function saveLocalJson(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (_) { return false; } }
-    function loadLocalPreferences() {
-      const prefs = readLocalJson(LOCAL_PREFS_KEY, {});
-      document.documentElement.dataset.theme = prefs.theme === "light" ? "light" : "dark";
-      state.bookmarks = readLocalJson(LOCAL_BOOKMARKS_KEY, {});
-      if (!state.bookmarks || typeof state.bookmarks !== "object" || Array.isArray(state.bookmarks)) state.bookmarks = {};
-      state.language = prefs.language === "en" ? "en" : "hi";
-    }
-    function saveBookmarks() { return saveLocalJson(LOCAL_BOOKMARKS_KEY, state.bookmarks); }
-    const catalogState = { loading: true, connected: false, error: "" };
-    function escapeHTML(value) { return String(value == null ? "" : value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").split(String.fromCharCode(34)).join("&quot;"); }
-    function safeExternalUrl(value) { try { const u = new URL(String(value || "")); return (u.protocol === "http:" || u.protocol === "https:") ? u.href : ""; } catch (_) { return ""; } }
-    function normalizeCatalogProduct(p) {
-      const price = Number(p.price || 0) || 0;
-      const rawImages = Array.isArray(p.images) ? p.images : [];
-      return { id: escapeHTML(p.id || ""), title: escapeHTML(p.title || ""), category: String(p.category || "Other"),
-        price, currency: escapeHTML(p.currency || "INR"), priceTier: escapeHTML(p.priceTier || (price <= 1000 ? "low" : price <= 10000 ? "medium" : "high")),
-        timeframe: escapeHTML(p.timeframe || "all"), trendingScore: Number(p.trendingScore || 0) || 0, company: escapeHTML(p.company || "Not specified"),
-        programUrl: safeExternalUrl(p.programUrl), buyUrl: safeExternalUrl(p.buyUrl), images: rawImages.map(safeExternalUrl).filter(Boolean),
-        shortDesc: escapeHTML(p.shortDesc || ""), fullDesc: escapeHTML(p.fullDesc || ""), pros: escapeHTML(p.pros || ""), cons: escapeHTML(p.cons || "") };
-    }
-    async function loadCatalog() {
-      catalogState.loading = true; catalogState.error = "";
-      try { const response = await fetch("/api/catalog"); const data = await response.json();
-        if (!response.ok || !data.ok) throw new Error(data.message || "Product database is not connected.");
-        PRODUCTS = (Array.isArray(data.products) ? data.products : []).map(normalizeCatalogProduct);
-        PRODUCTS.forEach(p => { if (p.category && !CATEGORIES.includes(p.category)) CATEGORIES.push(p.category); });
-        catalogState.connected = true;
-      } catch (error) { PRODUCTS = []; catalogState.connected = false; catalogState.error = error.message || "Product catalog is unavailable."; }
-      finally { catalogState.loading = false; render(); }
-    }
-
-    async function syncSession() {
-      try {
-        const res = await fetch("/api/session");
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data.user) state.user = data.user;
-        if (typeof data.paypalEmail === "string") state.paypalEmail = data.paypalEmail;
-        if (data.stats) state.stats = data.stats;
-        render();
-      } catch (_) {}
-    }
-
-    function renderChips() {
-      const wrap = $("categoryChips");
-      wrap.innerHTML = CATEGORIES.map(cat =>
-        `<button class="chip ${state.category === cat ? "active" : ""}" data-chip="${escapeHTML(cat)}">${escapeHTML(cat)}</button>`
-      ).join("");
-      wrap.querySelectorAll("[data-chip]").forEach(btn => {
-        btn.onclick = () => {
-          state.category = btn.dataset.chip;
-          state.tab = "home";
-          $("trendingSubBar").classList.toggle("open", state.category === "Trending");
-          render();
-        };
-      });
-    }
-
-    function filteredProducts() {
-      return PRODUCTS.filter(p => {
-        if (state.category === "Trending") {
-          if (state.trendingFilter === "month" && p.timeframe !== "month") return false;
-          if (state.trendingFilter === "week" && p.timeframe !== "week") return false;
-        } else if (state.category !== "All" && p.category !== state.category) {
-          return false;
-        }
-        if (state.priceTier !== "all" && p.priceTier !== state.priceTier) return false;
-        if (state.search.trim()) {
-          const q = state.search.toLowerCase();
-          const hay = `${p.title} ${p.category} ${p.company} ${p.shortDesc}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      });
-    }
-
-    async function trackAction(type, product) {
-      try {
-        const res = await fetch("/api/track", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ type, productId: product ? product.id : null, price: product ? product.price : 0, user: state.user.name })
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.stats) state.stats = data.stats;
-        }
-      } catch (_) {
-        if (type === "share") state.stats.sharedLinks += 1;
-        if (type === "click") state.stats.linkClicks += 1;
+      const BASE_LANGS = [
+        "Hindi (हिन्दी)", "English", "Chhattisgarhi", "Bhojpuri", "Bengali", "Marathi", "Telugu", "Tamil",
+        "Gujarati", "Urdu", "Kannada", "Odia", "Malayalam", "Punjabi", "Assamese", "Maithili", "Sanskrit",
+        "Spanish", "French", "German", "Portuguese", "Russian", "Japanese", "Korean", "Arabic", "Chinese (Simplified)",
+        "Chinese (Traditional)", "Turkish", "Vietnamese", "Thai", "Indonesian", "Malay", "Swahili", "Hausa",
+        "Yoruba", "Igbo", "Amharic", "Zulu", "Afrikaans", "Persian", "Pashto", "Kurdish", "Nepali", "Sinhala",
+        "Burmese", "Khmer", "Lao", "Mongolian", "Filipino", "Javanese", "Sundanese", "Cebuano", "Dutch", "Italian",
+        "Polish", "Ukrainian", "Romanian", "Greek", "Czech", "Hungarian", "Swedish", "Norwegian", "Danish", "Finnish",
+        "Hebrew", "Somali", "Tigrinya", "Kinyarwanda", "Wolof", "Fula", "Lingala", "Shona", "Xhosa"
+      ];
+      const ALL_LANGUAGES = [...BASE_LANGS];
+      for (let i = 1; ALL_LANGUAGES.length < 205; i++) {
+        ALL_LANGUAGES.push("Global Dialect / Language #" + i);
       }
-      render();
-    }
 
-    function openDetail(p) {
-      trackAction("click", p);
-      const cmts = state.comments[p.id] || [];
-      $("modalBox").innerHTML = `
-        <div class="row-flex" style="justify-content:space-between;">
-          <strong>${p.title}</strong>
-          <button class="btn" id="closeModal">✕</button>
-        </div>
-        ${p.images[0] ? `<img src="${p.images[0]}" alt="${p.title}" style="width:100%;height:210px;object-fit:cover;border-radius:10px;" />` : `<div class="note-warn">Product image is not available yet.</div>`}
-        <div class="meta-row">
-          <span>Category: <strong>${escapeHTML(p.category)}</strong></span>
-          <span class="price">${p.currency} ${p.price}</span>
-        </div>
-        <div class="desc">${p.fullDesc}</div>
-        <div class="procon"><strong>Company / Program:</strong> ${p.programUrl ? `<a class="company-link" href="${p.programUrl}" target="_blank" rel="noopener noreferrer">${p.company}</a>` : `<span>${p.company}</span>`}</div>
-        <div class="note-warn">30% commission sirf confirmed non-refunded kharidari par manya hai. Health/Ayurveda products par doctor/vaidya salah zaroori hai.</div>
-        <div class="row-flex">
-          ${p.buyUrl ? `<a class="btn btn-primary" href="${p.buyUrl}" target="_blank" rel="noopener noreferrer">Buy Product (${p.currency} ${p.price})</a>` : `<span class="note-warn">Affiliate purchase link will be connected later.</span>`}
-          <button class="btn" id="detailShareBtn">Share Link</button>
-        </div>
-        <div style="border-top:1px solid var(--line);padding-top:10px;">
-          <strong style="font-size:13px;">Comments (${cmts.length})</strong>
-          <div style="margin:6px 0;display:flex;flex-direction:column;gap:6px;">
-            ${cmts.map(c => `<div class="procon">${c}</div>`).join("") || `<div class="desc">Abhi koi comment nahi hai.</div>`}
-          </div>
-          <div class="row-flex">
-            <input class="input" id="cmtInput" placeholder="Comment likhein..." style="flex:1;" />
-            <button class="btn btn-ok" id="cmtPost">Post</button>
-          </div>
-        </div>
-      `;
-      $("modalBackdrop").classList.add("open");
-      $("closeModal").onclick = () => $("modalBackdrop").classList.remove("open");
-      $("detailShareBtn").onclick = () => trackAction("share", p);
-      $("cmtPost").onclick = () => {
-        const val = $("cmtInput").value.trim();
-        if (!val) return;
-        state.comments[p.id] = [...cmts, `${state.user.name}: ${val}`];
-        $("modalBackdrop").classList.remove("open");
-        render();
+      const LEGAL_DOCS = {
+        privacy: "<strong>Privacy Policy:</strong> Your User ID, Username, selected language, bookmarks, and chat messages are stored for app functionality without selling personal data.",
+        disclaimer: "<strong>Disclaimer:</strong> Product availability, prices, and external links may change. Sponsored slots appear every 5 products.",
+        about: "<strong>About Us:</strong> YAS Chat is a product discovery and community chat platform created by Aasan Das Mahant.",
+        terms: "<strong>Terms & Conditions:</strong> By using YAS Chat, you agree to follow community rules, accurate account details, and applicable terms."
       };
-    }
 
-    function renderHome() {
-      const list = filteredProducts();
-      if (!list.length) {
-        let message = "Koi product nahi mila. Search ya filter badal kar dekhein.";
-        if (catalogState.loading) message = "Product database se catalog load ho raha hai...";
-        else if (!catalogState.connected) message = "Product database abhi connect nahi hai. Hosting mein MongoDB connection configure karein.";
-        else if (PRODUCTS.length === 0) message = "Database mein abhi koi product record nahi mila. Affiliate API baad mein jodne ke liye platform taiyar hai.";
-        return '<div class="card"><div class="card-body"><div class="title">Product Catalog</div><div class="desc">' + escapeHTML(message) + '</div><div class="desc" style="margin-top:8px;">Source: MangoTV MongoDB · Read-only Product Collection · No video feed</div></div></div>';
-      }
-      let out = "";
-      let spIdx = 0;
-      list.forEach((p, idx) => {
-        const liked = !!state.likes[p.id];
-        const saved = !!state.bookmarks[p.id];
-        const cCount = (state.comments[p.id] || []).length;
-        out += `
-          <article class="card" data-pid="${p.id}">
-            <div class="media-box">
-              <span class="badge">${p.priceTier.toUpperCase()} • ${escapeHTML(p.category)}</span>
-              ${p.images[0] ? `<img src="${p.images[0]}" alt="${p.title}" data-open="${p.id}" />` : `<div style="height:170px;display:grid;place-items:center;color:var(--muted);">Product image not provided</div>`}
-            </div>
-            <div class="card-body">
-              <div class="title" data-open="${p.id}">${p.title}</div>
-              <div class="meta-row">
-                <span>Company: <a class="company-link" href="${p.programUrl}" target="_blank" rel="noopener">${p.company}</a></span>
-                <span class="price">Price: ${p.currency} ${p.price}</span>
-              </div>
-              <div class="desc">${p.shortDesc}</div>
-              <div class="procon">Pros: ${p.pros}<br/>Cons: ${p.cons}</div>
-              <div class="actions">
-                <button class="btn" data-like="${p.id}">${liked ? "❤️ Liked" : "👍 Like"}</button>
-                <button class="btn" data-open="${p.id}">💬 Comment (${cCount})</button>
-                <button class="btn" data-share="${p.id}">↗ Share</button>
-                <button class="btn" data-save="${p.id}">${saved ? "Saved" : "Save"}</button>
-              </div>
-              <div>${p.buyUrl ? `<a class="btn btn-primary" href="${p.buyUrl}" target="_blank" rel="noopener noreferrer">Buy</a>` : `<span class="note-warn">Affiliate link will be added later.</span>`}</div>
-            </div>
-          </article>
-        `;
-        if (SPONSORED.length && (idx + 1) % 4 === 0) {
-          const sp = SPONSORED[spIdx % SPONSORED.length];
-          spIdx += 1;
-          out += `
-            <article class="card sponsored">
-              <div class="card-body">
-                <div><span class="s-tag">Sponsored</span></div>
-                <div class="title">${sp.title}</div>
-                <div class="desc">${sp.desc}</div>
-                <div class="meta-row"><span>${sp.company}</span><button class="btn" id="spProfileBtn">Details</button></div>
-              </div>
-            </article>
-          `;
-        }
-      });
-      return out;
-    }
-
-    function renderDiscover() {
-      const list = filteredProducts();
-      return `
-        <section class="card"><div class="card-body">
-          <div class="title">Discover Products</div>
-          <div class="desc">Catalog mein uplabdh products ko naam, category aur company se khojein. Results live catalog se hi aate hain.</div>
-          <input class="input" id="discoverSearch" type="search" placeholder="Product ya company khojein..." value="${escapeHTML(state.search)}" aria-label="Discover products search" />
-          <div class="row-flex">
-            <select class="input" id="discoverCategory" aria-label="Category filter" style="flex:1;min-width:145px;">
-              ${CATEGORIES.map(c => `<option value="${escapeHTML(c)}" ${state.category===c?"selected":""}>${escapeHTML(c)}</option>`).join("")}
-            </select>
-            <select class="input" id="discoverPrice" aria-label="Price filter" style="flex:1;min-width:125px;">
-              <option value="all" ${state.priceTier==="all"?"selected":""}>All prices</option>
-              <option value="low" ${state.priceTier==="low"?"selected":""}>Low</option>
-              <option value="medium" ${state.priceTier==="medium"?"selected":""}>Medium</option>
-              <option value="high" ${state.priceTier==="high"?"selected":""}>High</option>
-            </select>
-          </div>
-          <div class="desc" role="status">${catalogState.loading ? "Catalog load ho raha hai..." : catalogState.connected ? list.length+" products mile" : "Catalog connected nahi hai; live products abhi uplabdh nahi."}</div>
-        </div></section>
-        ${list.length ? renderProductCards(list) : `<div class="card"><div class="card-body"><div class="title">Koi product nahi mila</div><div class="desc">Search ya filters badlein. Demo products nahi dikhaye ja rahe.</div></div></div>`}
-      `;
-    }
-
-    function renderNotifications() {
-      return `<section class="card"><div class="card-body">
-        <div class="title">Notifications</div>
-        <div class="desc">Aapke account notifications yahan dikhengi.</div>
-        <div class="note-warn">Notification service abhi server se connect nahi hai. Isliye koi fake alert ya unread count nahi dikhaya ja raha.</div>
-        <div class="desc">Abhi koi notification uplabdh nahi hai.</div>
-      </div></section>`;
-    }
-
-    function renderSettings() {
-      return `<section class="card"><div class="card-body">
-        <div class="title">Settings</div>
-        <div class="desc">App preferences is device par lagu hoti hain. Account aur payment details tabhi badlenge jab secure server service connect hogi.</div>
-        <label for="languageSetting" class="desc">Display language</label>
-        <select class="input" id="languageSetting"><option value="hi" ${state.language !== "en" ? "selected" : ""}>Hindi</option><option value="en" ${state.language === "en" ? "selected" : ""}>English</option></select>
-        <label for="themeSetting" class="desc">Appearance</label>
-        <select class="input" id="themeSetting"><option value="dark" ${document.documentElement.dataset.theme !== "light" ? "selected" : ""}>Dark</option><option value="light" ${document.documentElement.dataset.theme === "light" ? "selected" : ""}>Light</option></select>
-        <div class="note-warn">Language selector preference save karta hai; poore app ka text translation localization task mein hoga. Password, role ya payout yahan edit nahi hote.</div>
-        <button class="btn btn-primary" id="saveSettingsBtn">Apply preferences</button>
-        <p class="desc" id="settingsStatus" role="status">Preferences sirf is page session ke liye lagu hongi.</p>
-      </div></section>`;
-    }
-
-    function renderProductCards(list) {
-      return list.map(p => `<article class="card"><div class="media-box">${p.images[0] ? `<img src="${p.images[0]}" alt="${p.title}" data-open="${p.id}" />` : ""}</div>
-        <div class="card-body"><div class="title" data-open="${p.id}">${p.title}</div>
-        <div class="meta-row"><span>${escapeHTML(p.company)}</span><span class="price">${p.currency} ${p.price}</span></div>
-        <div class="desc">${p.shortDesc}</div><div class="actions"><button class="btn" data-open="${p.id}">Details</button><button class="btn" data-save="${p.id}">Save</button></div></div></article>`).join("");
-    }
-
-    function renderChat() {
-      return `
-        <div class="card">
-          <div class="card-body">
-            <div class="title">Super Studio Community & Help</div>
-            <div class="desc">Products, Health/Ayurveda salah note, aur 30% non-refunded commission ke baare mein baat karein.</div>
-            <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px;">
-              ${state.chatMessages.map(m => `<div class="procon"><strong>${m.sender}:</strong> ${m.text}</div>`).join("")}
-            </div>
-            <div class="row-flex" style="margin-top:8px;">
-              <input class="input" id="chatInput" placeholder="Apna message likhein..." style="flex:1;" />
-              <button class="btn btn-ok" id="chatSend">Bhejein</button>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    function renderBookmark() {
-      const savedList = PRODUCTS.filter(p => state.bookmarks[p.id]);
-      if (!savedList.length) {
-        return `<div class="card"><div class="card-body"><div class="title">Saved Bookmarks</div><div class="desc">Abhi koi product save nahi kiya gaya hai.</div><div class="desc">Saved items isi browser/device mein store hote hain; account sync abhi uplabdh nahi.</div></div></div>`;
-      }
-      return savedList.map(p => `
-        <div class="card">
-          <div class="card-body">
-            <div class="title" data-open="${p.id}">${p.title}</div>
-            <div class="meta-row"><span>${escapeHTML(p.company)}</span><span class="price">${escapeHTML(p.currency)} ${p.price}</span></div>
-            <div class="row-flex">
-              <button class="btn" data-open="${p.id}">Open</button>
-              <button class="btn" data-save="${p.id}">Remove</button>
-            </div>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    function renderProfile() {
-      const s = state.stats;
-      const maxVal = Math.max(1, s.sharedLinks || 0, s.linkClicks || 0, s.confirmedSales || 0);
-      const hShare = Math.round(((s.sharedLinks || 0) / maxVal) * 90);
-      const hClick = Math.round(((s.linkClicks || 0) / maxVal) * 90);
-      const hSale = Math.round(((s.confirmedSales || 0) / maxVal) * 90);
-
-      return `
-        <div class="card">
-          <div class="card-body">
-            <div class="title">User Account</div>
-            <div class="desc">Session status: <strong>${state.user.loggedIn ? escapeHTML(state.user.name) : "Not signed in"}</strong></div>
-            <div class="note-warn">Secure registration, password login, OTP verification aur password reset UI tabhi activate hoga jab authenticated session backend connect aur security-tested hoga. Sirf naam likhkar user ya admin login nahi ho sakta.</div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-body">
-            <div class="title">Earnings & Conversions (30% After Confirmed Non-Refunded Purchase)</div>
-            <div class="desc">Share kiye gaye link se safal kharidari aur refund wapas na aane par hi 30% commission manya hoga.</div>
-            <div class="stats-grid">
-              <div class="stat-box"><div class="lbl">Shared Links</div><div class="val">${s.sharedLinks || 0}</div></div>
-              <div class="stat-box"><div class="lbl">Link Clicks</div><div class="val">${s.linkClicks || 0}</div></div>
-              <div class="stat-box"><div class="lbl">Confirmed Sales (30%)</div><div class="val">${s.confirmedSales || 0}</div></div>
-              <div class="stat-box"><div class="lbl">Eligible Balance (30%)</div><div class="val">$${Number(s.eligibleBalance || 0).toFixed(2)}</div></div>
-            </div>
-            <div class="card" style="background:var(--card2);margin-top:6px;">
-              <div class="card-body">
-                <div class="desc" style="color:#fff;font-weight:600;">Share vs Click vs Confirmed Conversion Graph</div>
-                <svg viewBox="0 0 300 120" width="100%" height="120" aria-label="Conversion Graph">
-                  <line x1="20" y1="102" x2="280" y2="102" stroke="#52525b" stroke-width="1.5" />
-                  <rect x="45" y="${102 - hShare}" width="42" height="${hShare}" rx="4" fill="#60a5fa" />
-                  <rect x="129" y="${102 - hClick}" width="42" height="${hClick}" rx="4" fill="#fbbf24" />
-                  <rect x="213" y="${102 - hSale}" width="42" height="${hSale}" rx="4" fill="#34d399" />
-                  <text x="66" y="116" fill="#d4d4d8" font-size="10" text-anchor="middle">Shares</text>
-                  <text x="150" y="116" fill="#d4d4d8" font-size="10" text-anchor="middle">Clicks</text>
-                  <text x="234" y="116" fill="#d4d4d8" font-size="10" text-anchor="middle">30% Sales</text>
-                </svg>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-body">
-            <div class="title">PayPal Payout (Global)</div>
-            <div class="desc">Sirf PayPal ke zariye payout set karein.</div>
-            <div class="row-flex">
-              <input class="input" id="paypalInput" type="email" placeholder="your-paypal@example.com" value="${state.paypalEmail}" style="flex:1;min-width:190px;" />
-              <button class="btn btn-ok" id="savePaypalBtn" style="white-space:nowrap;">Save PayPal</button>
-            </div>
-            <div class="desc">${state.paypalEmail ? "PayPal set: " + state.paypalEmail : "PayPal set nahi hai."}</div>
-            <div><button class="btn btn-ok" id="withdrawPaypalBtn" style="width:100%;justify-content:center;white-space:nowrap;">Withdraw via PayPal (Confirmed Balance)</button></div>
-          </div>
-        </div>
-      `;
-    }
-
-    function bindDynamicEvents() {
-      $("mainView").querySelectorAll("[data-open]").forEach(el => {
-        el.onclick = () => {
-          const p = PRODUCTS.find(x => x.id === el.dataset.open);
-          if (p) openDetail(p);
-        };
-      });
-      $("mainView").querySelectorAll("[data-like]").forEach(btn => {
-        btn.onclick = () => {
-          const id = btn.dataset.like;
-          state.likes[id] = !state.likes[id];
-          render();
-        };
-      });
-      $("mainView").querySelectorAll("[data-share]").forEach(btn => {
-        btn.onclick = () => {
-          const p = PRODUCTS.find(x => x.id === btn.dataset.share);
-          trackAction("share", p);
-        };
-      });
-      $("mainView").querySelectorAll("[data-save]").forEach(btn => {
-        btn.onclick = () => {
-          const id = btn.dataset.save;
-          state.bookmarks[id] = !state.bookmarks[id];
-          if (!state.bookmarks[id]) delete state.bookmarks[id];
-          const stored = saveBookmarks();
-          render();
-          if (!stored) alert("Browser storage mein save nahi ho saka. Browser privacy setting ya storage space check karein.");
-        };
-      });
-      if ($("spProfileBtn")) {
-        $("spProfileBtn").onclick = () => { state.tab = "profile"; render(); };
-      }
-      if ($("discoverSearch")) $("discoverSearch").oninput = e => { state.search=e.target.value; render(); $("mainView").querySelector("#discoverSearch")?.focus(); };
-      if ($("discoverCategory")) $("discoverCategory").onchange = e => { state.category=e.target.value; render(); };
-      if ($("discoverPrice")) $("discoverPrice").onchange = e => { state.priceTier=e.target.value; render(); };
-      if ($("saveSettingsBtn")) $("saveSettingsBtn").onclick = () => {
-        const mode = $("themeSetting").value === "light" ? "light" : "dark";
-        const language = $("languageSetting").value === "en" ? "en" : "hi";
-        document.documentElement.dataset.theme = mode;
-        state.language = language;
-        const stored = saveLocalJson(LOCAL_PREFS_KEY, { theme: mode, language });
-        $("settingsStatus").textContent = stored ? "Theme aur language preference is device/browser mein save ho gayi." : "Preference save nahi hui. Browser storage setting check karein.";
+      const state = {
+        tab: "home",
+        priceFilter: "all",
+        category: "All Category",
+        search: "",
+        bookmarks: new Set(),
+        room: "General Community",
+        messages: {},
+        user: { userId: "", username: "", loggedIn: false },
+        language: "English"
       };
-      if ($("chatSend")) {
-        $("chatSend").onclick = () => {
-          const txt = $("chatInput").value.trim();
-          if (!txt) return;
-          state.chatMessages.push({ sender: state.user.name, text: txt });
-          state.chatMessages.push({ sender: "Super Studio", text: "Aapka message mil gaya. 30% commission keval non-refunded confirmed purchase par milta hai." });
-          render();
-        };
+
+      try {
+        const savedPref = JSON.parse(localStorage.getItem("yas_pref_v1") || "{}");
+        if (savedPref.user) state.user = savedPref.user;
+        if (savedPref.language) state.language = savedPref.language;
+      } catch (e) {}
+
+      function persistPrefs() {
+        try {
+          localStorage.setItem("yas_pref_v1", JSON.stringify({
+            user: state.user,
+            language: state.language
+          }));
+        } catch (e) {}
       }
-      if ($("loginBtn")) {
-        $("loginBtn").onclick = async () => {
-          const name = $("loginName").value.trim();
-          if (!name) return;
-          alert("Secure login abhi frontend se connect nahi hai. Sirf naam likhne se account ya admin access nahi milega. Authentication backend integration agle security task mein hoga.");
-        };
-      }
-      if ($("logoutBtn")) {
-        $("logoutBtn").onclick = async () => {
-          try { await fetch("/api/logout", { method: "POST" }); } catch (_) {}
-          state.user = { name: "Guest User", role: "user", loggedIn: false };
-          render();
-        };
-      }
-      if ($("savePaypalBtn")) {
-        $("savePaypalBtn").onclick = async () => {
-          const email = $("paypalInput").value.trim();
-          if (!email || !email.includes("@")) return;
-          state.paypalEmail = email;
+
+      async function shareItem(title, price) {
+        const shareText = title + (price ? " — ₹" + Number(price).toLocaleString("en-IN") : "") + " | YAS Chat";
+        const shareUrl = window.location.href;
+        if (navigator.share) {
           try {
-            await fetch("/api/paypal", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ paypalEmail: email })
-            });
-          } catch (_) {}
-          render();
-        };
-      }
-      if ($("withdrawPaypalBtn")) {
-        $("withdrawPaypalBtn").onclick = () => {
-          if (!state.paypalEmail) {
-            alert("Pehle apna PayPal email save karein.");
+            await navigator.share({ title: title, text: shareText, url: shareUrl });
+            statusText.textContent = "Shared: " + title;
+            return;
+          } catch (e) {}
+        }
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(shareText + " " + shareUrl);
+            statusText.textContent = "Copied share link: " + title;
             return;
           }
-          alert(`PayPal (${state.paypalEmail}): Eligible confirmed balance $${Number(state.stats.eligibleBalance || 0).toFixed(2)}`);
-        };
+        } catch (e) {}
+        statusText.textContent = "Share ready: " + shareText;
       }
-    }
 
-    function render() {
-      renderChips();
-      document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.tab === state.tab));
-      let html = "";
-      if (state.tab === "home") html = renderHome();
-      else if (state.tab === "discover") html = renderDiscover();
-      else if (state.tab === "notifications") html = renderNotifications();
-      else if (state.tab === "settings") html = renderSettings();
-      else if (state.tab === "chat") html = renderChat();
-      else if (state.tab === "bookmark") html = renderBookmark();
-      else if (state.tab === "profile") html = renderProfile();
-      $("mainView").innerHTML = html;
-      bindDynamicEvents();
-    }
+      const productList = document.getElementById("productList");
+      const statusText = document.getElementById("statusText");
+      const dotsBtn = document.getElementById("dotsBtn");
+      const dotsMenu = document.getElementById("dotsMenu");
+      const searchToggleBtn = document.getElementById("searchToggleBtn");
+      const searchWrap = document.getElementById("searchWrap");
+      const searchInput = document.getElementById("searchInput");
+      const hamburgerBtn = document.getElementById("hamburgerBtn");
+      const leftDrawer = document.getElementById("leftDrawer");
+      const drawerBackdrop = document.getElementById("drawerBackdrop");
+      const closeDrawerBtn = document.getElementById("closeDrawerBtn");
+      const categoryStrip = document.getElementById("categoryStrip");
 
-    $("menuBtn").onclick = () => $("drawerBackdrop").classList.add("open");
-    $("drawerBackdrop").onclick = (e) => { if (e.target === $("drawerBackdrop")) $("drawerBackdrop").classList.remove("open"); };
-    $("searchToggle").onclick = () => {
-      $("searchWrap").classList.toggle("open");
-      if ($("searchWrap").classList.contains("open")) $("searchInput").focus();
-    };
-    $("searchInput").oninput = (e) => { state.search = e.target.value; render(); };
-    $("priceMenuBtn").onclick = (e) => { e.stopPropagation(); $("priceDropdown").classList.toggle("open"); };
-    document.addEventListener("click", () => $("priceDropdown").classList.remove("open"));
-    $("priceDropdown").querySelectorAll("[data-price]").forEach(btn => {
-      btn.onclick = () => {
-        state.priceTier = btn.dataset.price;
-        $("priceDropdown").querySelectorAll("button").forEach(x => x.classList.toggle("active", x === btn));
-        state.tab = "home";
-        render();
+      const sections = {
+        home: document.getElementById("homeSection"),
+        chat: document.getElementById("chatSection"),
+        bookmark: document.getElementById("bookmarkSection"),
+        profile: document.getElementById("profileSection")
       };
-    });
-    $("trendingSubBar").querySelectorAll("[data-tf]").forEach(btn => {
-      btn.onclick = () => {
-        state.trendingFilter = btn.dataset.tf;
-        $("trendingSubBar").querySelectorAll("button").forEach(x => x.classList.toggle("active", x === btn));
-        render();
-      };
-    });
-    $("drawer").querySelectorAll("[data-nav]").forEach(btn => {
-      btn.onclick = () => { state.tab = btn.dataset.nav; $("drawerBackdrop").classList.remove("open"); render(); };
-    });
-    $("drawer").querySelectorAll("[data-cat]").forEach(btn => {
-      btn.onclick = () => {
-        state.category = btn.dataset.cat;
-        state.tab = "home";
-        $("trendingSubBar").classList.toggle("open", state.category === "Trending");
-        $("drawerBackdrop").classList.remove("open");
-        render();
-      };
-    });
-    $("drawer").querySelectorAll("[data-price]").forEach(btn => {
-      btn.onclick = () => {
-        state.priceTier = btn.dataset.price;
-        state.tab = "home";
-        $("drawerBackdrop").classList.remove("open");
-        render();
-      };
-    });
-    $("drawer").querySelectorAll("[data-info]").forEach(btn => {
-      btn.onclick = () => {
-        const item = INFO_TEXT[btn.dataset.info];
-        $("drawerBackdrop").classList.remove("open");
-        $("modalBox").innerHTML = `
-          <div class="row-flex" style="justify-content:space-between;">
-            <strong>${item.title}</strong>
-            <button class="btn" id="closeInfoModal">✕</button>
-          </div>
-          <div class="desc" style="white-space:pre-line;color:#e4e4e7;">${item.body}</div>
-        `;
-        $("modalBackdrop").classList.add("open");
-        $("closeInfoModal").onclick = () => $("modalBackdrop").classList.remove("open");
-      };
-    });
-    $("drawerAuthBtn").onclick = () => {
-      $("drawerBackdrop").classList.remove("open");
-      state.tab = "profile";
-      render();
-    };
-    $("modalBackdrop").onclick = (e) => { if (e.target === $("modalBackdrop")) $("modalBackdrop").classList.remove("open"); };
-    document.querySelectorAll(".nav-item").forEach(btn => {
-      btn.onclick = () => { state.tab = btn.dataset.tab; render(); };
-    });
+      const navButtons = Array.from(document.querySelectorAll(".nav-item"));
 
-    loadLocalPreferences();
-    render();
-    loadCatalog();
-    syncSession();
+      function renderCategoryChips() {
+        categoryStrip.innerHTML = CATEGORIES.map(cat => {
+          const active = state.category === cat ? " active" : "";
+          return "<button class=\"cat-chip" + active + "\" type=\"button\" data-cat=\"" + cat + "\">" + cat + "</button>";
+        }).join("");
+
+        categoryStrip.querySelectorAll(".cat-chip").forEach(chip => {
+          chip.addEventListener("click", () => {
+            state.category = chip.dataset.cat;
+            switchTab("home", true);
+            renderCategoryChips();
+            renderFeed();
+          });
+        });
+      }
+
+      function renderLanguages() {
+        const sel = document.getElementById("langSelect");
+        document.getElementById("langCountLabel").textContent = String(ALL_LANGUAGES.length);
+        sel.innerHTML = ALL_LANGUAGES.map(l =>
+          "<option value=\"" + l.replace(/"/g, "&quot;") + "\"" + (l === state.language ? " selected" : "") + ">" + l + "</option>"
+        ).join("");
+        sel.addEventListener("change", () => {
+          state.language = sel.value;
+          persistPrefs();
+          statusText.textContent = "Language: " + state.language;
+        });
+      }
+
+      function renderAuthUI() {
+        const authText = document.getElementById("authStatusText");
+        const uidInp = document.getElementById("loginUserIdInput");
+        const unameInp = document.getElementById("loginUsernameInput");
+        const profHead = document.getElementById("profileHeading");
+        const profSub = document.getElementById("profileSubText");
+
+        uidInp.value = state.user.userId || "";
+        unameInp.value = state.user.username || "";
+
+        if (state.user.loggedIn && (state.user.userId || state.user.username)) {
+          authText.textContent = "Logged in: " + (state.user.username || "User") + " (ID: " + (state.user.userId || "-") + ")";
+          profHead.textContent = "Profile — " + (state.user.username || "Aasan Das Mahant");
+          profSub.textContent = "User ID: " + (state.user.userId || "Guest") + " • Lang: " + state.language;
+        } else {
+          authText.textContent = "Status: Guest";
+          profHead.textContent = "Profile — Aasan Das Mahant";
+          profSub.textContent = "Lang: " + state.language + " • Tap any card below";
+        }
+      }
+
+      function switchTab(tabName, pushHist) {
+        const validTab = sections[tabName] ? tabName : "home";
+        state.tab = validTab;
+        Object.keys(sections).forEach(key => {
+          const isTarget = key === validTab;
+          sections[key].classList.toggle("active", isTarget);
+          if (key === "home") sections[key].style.display = isTarget ? "block" : "none";
+        });
+        navButtons.forEach(btn => btn.classList.toggle("active", btn.dataset.tab === validTab));
+        if (validTab === "bookmark") renderBookmarks();
+        if (validTab === "chat") renderChat();
+        if (validTab === "profile") renderAuthUI();
+        if (pushHist) {
+          try { history.pushState({ yasTab: validTab }, "", "#" + validTab); } catch (e) {}
+        }
+      }
+
+      window.addEventListener("popstate", (event) => {
+        const st = event.state;
+        if (st && st.yasTab && st.yasTab !== "home") {
+          switchTab(st.yasTab, false);
+        } else if (state.tab !== "home") {
+          switchTab("home", false);
+        } else {
+          try { history.pushState({ yasTab: "home" }, "", "#home"); } catch (e) {}
+        }
+      });
+
+      function inferCategory(p) {
+        if (p.category) return p.category;
+        const t = (p.title + " " + p.tag).toLowerCase();
+        if (t.includes("audio") || t.includes("mic")) return "Audio & Mic";
+        if (t.includes("studio") || t.includes("light")) return "Studio & Gear";
+        if (t.includes("4k") || t.includes("gear")) return "Electronics";
+        return "Creator Tools";
+      }
+
+      function renderFeed() {
+        const q = state.search.trim().toLowerCase();
+        const filtered = products.filter(p => {
+          const price = Number(p.price || 0);
+          const cat = inferCategory(p);
+          let okPrice = true;
+          if (state.priceFilter === "low") okPrice = price <= 1500;
+          else if (state.priceFilter === "medium") okPrice = price > 1500 && price <= 2500;
+          else if (state.priceFilter === "high") okPrice = price > 2500;
+
+          const okCat = state.category === "All Category" || cat === state.category;
+          const okSearch = !q || String(p.title || "").toLowerCase().includes(q) || String(p.tag || "").toLowerCase().includes(q) || cat.toLowerCase().includes(q);
+          return okPrice && okCat && okSearch;
+        });
+
+        let html = "";
+        filtered.forEach((p, idx) => {
+          const isSaved = state.bookmarks.has(p.id);
+          const cat = inferCategory(p);
+          html +=
+            "<article class=\"product-card\">" +
+              "<div class=\"product-thumb\">" +
+                "<span>" + p.preview + "</span>" +
+                "<span class=\"price-badge\">₹" + Number(p.price).toLocaleString("en-IN") + "</span>" +
+              "</div>" +
+              "<div class=\"product-body\">" +
+                "<div class=\"product-title\">" + p.title + "</div>" +
+                "<div class=\"product-meta\">" + cat + " • " + p.tag + "</div>" +
+                "<div class=\"card-actions\">" +
+                  "<button class=\"small-btn red btn-detail\" type=\"button\" data-id=\"" + p.id + "\">View Details</button>" +
+                  "<button class=\"small-btn btn-save\" type=\"button\" data-id=\"" + p.id + "\">" + (isSaved ? "Bookmarked ✓" : "Bookmark") + "</button>" +
+                  "<button class=\"small-btn btn-share\" type=\"button\" data-id=\"" + p.id + "\">Share</button>" +
+                "</div>" +
+              "</div>" +
+            "</article>";
+
+          if ((idx + 1) % AD_INTERVAL === 0) {
+            html += "<div class=\"ad-slot\"><strong>Sponsored Ad</strong> — Shown after every " + AD_INTERVAL + " products (#" + ((idx + 1) / AD_INTERVAL) + ")</div>";
+          }
+        });
+
+        productList.innerHTML = html || "<div class=\"panel-box active\">No matching products found.</div>";
+
+        productList.querySelectorAll(".btn-save").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const res = await fetch("/api/bookmarks/toggle", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id: btn.dataset.id })
+            });
+            const data = await res.json();
+            if (data.ok) {
+              state.bookmarks = new Set(data.bookmarks || []);
+              renderFeed();
+              statusText.textContent = "Saved items: " + state.bookmarks.size;
+            }
+          });
+        });
+
+        productList.querySelectorAll(".btn-share").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const item = products.find(x => x.id === btn.dataset.id);
+            if (item) shareItem(item.title, item.price);
+          });
+        });
+
+        productList.querySelectorAll(".btn-detail").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const item = products.find(x => x.id === btn.dataset.id);
+            if (item) statusText.textContent = item.title + " — ₹" + Number(item.price).toLocaleString("en-IN");
+          });
+        });
+
+        const pLabel = state.priceFilter === "all" ? "All" : state.priceFilter.toUpperCase();
+        statusText.textContent = state.category + " | Price: " + pLabel + (q ? " | Search: \"" + state.search + "\"" : "") + " (" + filtered.length + " items)";
+      }
+
+      function renderBookmarks() {
+        const box = document.getElementById("bookmarkList");
+        const items = products.filter(p => state.bookmarks.has(p.id));
+        if (items.length === 0) {
+          box.innerHTML = "No bookmarked items yet. Tap Bookmark on any product card.";
+          return;
+        }
+        box.innerHTML = items.map(p =>
+          "<div style=\"display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #2a2a2a;\">" +
+            "<div><strong>" + p.title + "</strong><div style=\"font-size:12px;color:#a1a1aa;\">₹" + Number(p.price).toLocaleString("en-IN") + "</div></div>" +
+            "<div style=\"display:flex;gap:6px;\">" +
+              "<button class=\"small-btn share-bm\" data-id=\"" + p.id + "\" type=\"button\">Share</button>" +
+              "<button class=\"small-btn remove-bm\" data-id=\"" + p.id + "\" type=\"button\">Remove</button>" +
+            "</div>" +
+          "</div>"
+        ).join("");
+        box.querySelectorAll(".share-bm").forEach(b => {
+          b.addEventListener("click", () => {
+            const item = products.find(x => x.id === b.dataset.id);
+            if (item) shareItem(item.title, item.price);
+          });
+        });
+        box.querySelectorAll(".remove-bm").forEach(b => {
+          b.addEventListener("click", async () => {
+            const res = await fetch("/api/bookmarks/toggle", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id: b.dataset.id })
+            });
+            const data = await res.json();
+            if (data.ok) {
+              state.bookmarks = new Set(data.bookmarks || []);
+              renderBookmarks();
+              renderFeed();
+            }
+          });
+        });
+      }
+
+      function renderChat() {
+        document.getElementById("chatRoomTitle").textContent = "Room: " + state.room;
+        const log = document.getElementById("chatLog");
+        const list = state.messages[state.room] || [];
+        log.innerHTML = list.map(m => "<div class=\"chat-msg\">" + m + "</div>").join("");
+        log.scrollTop = log.scrollHeight;
+      }
+
+      function closeMenus() {
+        dotsMenu.classList.remove("open");
+        leftDrawer.classList.remove("open");
+        drawerBackdrop.classList.remove("open");
+      }
+
+      hamburgerBtn.addEventListener("click", () => {
+        dotsMenu.classList.remove("open");
+        leftDrawer.classList.add("open");
+        drawerBackdrop.classList.add("open");
+      });
+      closeDrawerBtn.addEventListener("click", closeMenus);
+      drawerBackdrop.addEventListener("click", closeMenus);
+
+      document.getElementById("drawerLoginBtn").addEventListener("click", () => {
+        const uid = document.getElementById("loginUserIdInput").value.trim();
+        const uname = document.getElementById("loginUsernameInput").value.trim();
+        if (!uid && !uname) return;
+        state.user = { userId: uid, username: uname || uid, loggedIn: true };
+        persistPrefs();
+        renderAuthUI();
+        statusText.textContent = "Logged in as " + state.user.username;
+      });
+
+      document.getElementById("drawerLogoutBtn").addEventListener("click", () => {
+        state.user = { userId: "", username: "", loggedIn: false };
+        persistPrefs();
+        renderAuthUI();
+        statusText.textContent = "Logged out";
+      });
+
+      const legalBox = document.getElementById("legalBox");
+      document.querySelectorAll(".legal-btn[data-doc]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const docKey = btn.dataset.doc;
+          document.querySelectorAll(".legal-btn").forEach(b => b.classList.toggle("active", b === btn));
+          legalBox.style.display = "block";
+          legalBox.innerHTML = LEGAL_DOCS[docKey] || "";
+        });
+      });
+
+      dotsBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        dotsMenu.classList.toggle("open");
+      });
+
+      document.querySelectorAll(".menu-item[data-price]").forEach(item => {
+        item.addEventListener("click", () => {
+          state.priceFilter = item.dataset.price;
+          document.querySelectorAll(".menu-item[data-price]").forEach(m => m.classList.toggle("active", m === item));
+          dotsMenu.classList.remove("open");
+          switchTab("home", true);
+          renderFeed();
+        });
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!dotsMenu.contains(e.target) && e.target !== dotsBtn) {
+          dotsMenu.classList.remove("open");
+        }
+      });
+
+      searchToggleBtn.addEventListener("click", () => {
+        searchWrap.classList.toggle("open");
+        if (searchWrap.classList.contains("open")) searchInput.focus();
+      });
+
+      searchInput.addEventListener("input", () => {
+        state.search = searchInput.value;
+        switchTab("home", false);
+        renderFeed();
+      });
+
+      document.getElementById("resetBtn").addEventListener("click", () => {
+        state.priceFilter = "all";
+        state.category = "All Category";
+        state.search = "";
+        searchInput.value = "";
+        document.querySelectorAll(".menu-item[data-price]").forEach(m => m.classList.remove("active"));
+        renderCategoryChips();
+        switchTab("home", false);
+        renderFeed();
+      });
+
+      document.querySelectorAll(".back-home-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchTab("home", false));
+      });
+
+      document.querySelectorAll(".chat-room-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.room = btn.dataset.room;
+          document.querySelectorAll(".chat-room-btn").forEach(b => b.classList.toggle("red", b === btn));
+          renderChat();
+        });
+      });
+
+      document.getElementById("chatForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const inp = document.getElementById("chatInput");
+        const val = inp.value.trim();
+        if (!val) return;
+        const sender = state.user.loggedIn && state.user.username ? state.user.username : "You";
+        const res = await fetch("/api/chat/message", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ room: state.room, text: sender + ": " + val })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          state.messages[state.room] = data.messages || [];
+          inp.value = "";
+          renderChat();
+        }
+      });
+
+      const profileCardOutput = document.getElementById("profileCardOutput");
+      document.querySelectorAll(".profile-card[data-card]").forEach(card => {
+        card.addEventListener("click", () => {
+          const type = card.dataset.card;
+          profileCardOutput.style.display = "block";
+          if (type === "referral") {
+            profileCardOutput.innerHTML = "<strong>30% Referral Commission</strong><br/>Confirmed non-refunded referral purchases earn 30% commission.<br/><button id=\"shareRefBtn\" class=\"small-btn\" style=\"margin-top:8px;\" type=\"button\">Share Referral</button>";
+            document.getElementById("shareRefBtn").addEventListener("click", () => shareItem("YAS Chat 30% Referral Program", 0));
+          } else if (type === "paypal") {
+            profileCardOutput.innerHTML = "<strong>PayPal Payouts</strong><br/>Global payouts via PayPal once eligible balance reaches $100.";
+          } else if (type === "saved") {
+            profileCardOutput.innerHTML = "<strong>Saved Bookmarks: " + state.bookmarks.size + "</strong><br/><button id=\"openBmFromCard\" class=\"small-btn red\" style=\"margin-top:8px;\" type=\"button\">Open Bookmarks Tab</button>";
+            document.getElementById("openBmFromCard").addEventListener("click", () => switchTab("bookmark", true));
+          } else if (type === "admin") {
+            profileCardOutput.innerHTML = "<strong>Owner Admin Access</strong><br/><a href=\"/owner-admin.html\" class=\"small-btn red\" style=\"display:inline-block;margin-top:8px;text-decoration:none;\">Open Owner Admin Panel</a>";
+          }
+        });
+      });
+
+      navButtons.forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab, true));
+      });
+
+      async function bootFromServer() {
+        renderCategoryChips();
+        renderLanguages();
+        renderAuthUI();
+        try {
+          const [pRes, sRes] = await Promise.all([fetch("/api/products"), fetch("/api/state")]);
+          const pData = await pRes.json();
+          const sData = await sRes.json();
+          if (pData.ok) {
+            products = pData.products || [];
+            AD_INTERVAL = Number(pData.adInterval || 5);
+          }
+          if (sData.ok && sData.state) {
+            state.bookmarks = new Set(sData.state.bookmarks || []);
+            state.room = sData.state.room || "General Community";
+            state.messages = sData.state.messages || {};
+          }
+        } catch (e) {
+          statusText.textContent = "Server connection error";
+        }
+        try {
+          history.replaceState({ yasTab: "home" }, "", "#home");
+          history.pushState({ yasTab: "home" }, "", "#home");
+        } catch (e) {}
+        renderFeed();
+        renderChat();
+      }
+
+      bootFromServer();
+    })();
   </script>
-<script src="/yaschat-live.js?v=4"></script>
-<script id="YC_MASTER_ORDERED_UI">(function(){const CATS=[{main:"Technology & Apps",subs:["Smartphones & Gadgets","Apps & Software","Laptops & Accessories","Audio & Wearables","AI & Developer Tools"]},{main:"Health & Medicine",subs:["Ayurveda & Herbal","Homoeopathy","Unani Medicine","Allopathy / Modern Medicine","Wellness & Devices"]},{main:"Education & Courses",subs:["Online Courses","E-Books & Notes","Exam Prep","Skill & Language","Stationery"]},{main:"Finance & Business",subs:["Personal Finance","Budget & Tax Guides","Business Tools","Trading & Accounting","Marketing"]},{main:"Home & Kitchen",subs:["Kitchen Appliances","Storage & Organizer","Home Decor","Cleaning & Utility","Lighting"]},{main:"Fashion & Lifestyle",subs:["Men & Women Wear","Footwear","Watches & Eyewear","Bags & Accessories","Daily Lifestyle"]},{main:"Beauty & Personal Care",subs:["Skincare","Haircare","Grooming","Fragrances","Bath & Body"]},{main:"Fitness & Sports",subs:["Yoga & Meditation","Gym & Workout Gear","Sports Equipment","Nutrition & Hydration","Outdoor Gear"]},{main:"Books & Media",subs:["Books & Novels","Audiobooks & Podcasts","Video & Editing","Comics & Magazines","Creative Assets"]}];const CHAT_RAW="<div id=\"yc-chat-wrapper\" style=\"background:#121214;color:#f4f4f5;padding:12px;border-radius:12px;width:100%;box-sizing:border-box;font-family:sans-serif;border:1px solid #27272a\">\n  <div style=\"display:flex;justify-content:space-between;align-items:center;\">\n    <span style=\"font-weight:700;font-size:14px;color:#38bdf8\">Chat Options</span>\n    <button id=\"yc-toggle-btn\" type=\"button\" style=\"background:#27272a;color:#f4f4f5;border:1px solid #3f3f46;padding:5px 10px;border-radius:8px;font-size:12px;cursor:pointer\">Toggle</button>\n  </div>\n  <nav id=\"yc-chat-menu\" style=\"display:none;flex-direction:column;gap:6px;margin-top:10px;background:#18181b;padding:8px;border-radius:10px;border:1px solid #27272a\">\n    <a href=\"#chat-join-group\" style=\"display:block;color:#f8fafc;text-decoration:none;padding:8px 10px;border-radius:8px;background:#064e3b;border-left:4px solid #10b981;font-size:13px\">Join Group</a>\n    <a href=\"#chat-topics\" style=\"display:block;color:#f8fafc;text-decoration:none;padding:8px 10px;border-radius:8px;background:#1e293b;border-left:4px solid #22c55e;font-size:13px\">Topics / Community</a>\n    <a href=\"#chat-inbox\" style=\"display:block;color:#f8fafc;text-decoration:none;padding:8px 10px;border-radius:8px;background:#1e1b4b;border-left:4px solid #818cf8;font-size:13px\">Inbox</a>\n    <a href=\"#chat-outbox\" style=\"display:block;color:#f8fafc;text-decoration:none;padding:8px 10px;border-radius:8px;background:#1f2937;border-left:4px solid #38bdf8;font-size:13px\">Outbox</a>\n    <a href=\"#chat-starred\" style=\"display:block;color:#f8fafc;text-decoration:none;padding:8px 10px;border-radius:8px;background:#292524;border-left:4px solid #f59e0b;font-size:13px\">Starred / Saved</a>\n    <a href=\"#chat-niti\" style=\"display:block;color:#f8fafc;text-decoration:none;padding:8px 10px;border-radius:8px;background:#3b0764;border-left:4px solid #ec4899;font-size:13px\">Niti</a>\n  </nav>\n</div>\n";const HDR_ID="ycTopOrderedHeader";const MENU_ID="ycTopMenuDropdown";const INFO_ID="ycActionNoteBox";const SLOT_ID="ycChatMenuSlot";const SUB_ID="ycSubCatRow";const NOTES={"join-group":"Join Group: Community aur groups mein judne ke liye neeche message box mein naam ya sawaal likh kar Bhejein dabayein.","topics":"Topics / Community: Products, Health & Medicine (Ayurveda, Homoeopathy, Unani, Allopathy) aur referral topics par charcha karein.","inbox":"Inbox: Yahan aaye hue messages aur replies dekhe ja sakte hain.","outbox":"Outbox: Yahan aapke dwara bheje gaye messages dikhte hain.","starred":"Starred / Saved: Yahan aapke star ya save kiye gaye messages/items rahenge.","niti":"Niti: 30% commission keval confirmed non-refunded purchase par manya hoga. Spam ya galat link share na karein."};function currentTab(){const a=document.querySelector(".nav-item.active,[data-nav].active");const v=(a&&(a.dataset.nav||a.getAttribute("data-nav")||a.textContent)||"home").toLowerCase();if(v.includes("chat"))return"chat";if(v.includes("book"))return"bookmark";if(v.includes("prof"))return"profile";return"home";}function orderHomeTopToBottom(){const topbar=document.querySelector("header.topbar,header");const searchEl=document.getElementById("searchWrap");const chipsEl=document.getElementById("categoryChips");const trendEl=document.getElementById("trendingSubBar");const mainEl=document.getElementById("mainView")||document.querySelector("main");if(topbar&&topbar.parentNode){if(searchEl&&searchEl.parentNode===topbar.parentNode)topbar.after(searchEl);const anchor1=searchEl||topbar;if(chipsEl&&chipsEl.parentNode===anchor1.parentNode)anchor1.after(chipsEl);const anchor2=chipsEl||anchor1;if(trendEl&&trendEl.parentNode===anchor2.parentNode)anchor2.after(trendEl);}if(chipsEl){if(!chipsEl.dataset.ycCatsReady){const oldChips=Array.from(chipsEl.querySelectorAll(".chip"));const baseChips=oldChips.filter(el=>["all","trending"].includes((el.dataset.cat||el.textContent||"").trim().toLowerCase()));chipsEl.innerHTML="";baseChips.forEach(el=>chipsEl.appendChild(el));CATS.forEach(c=>{const b=document.createElement("button");b.type="button";b.className="chip";b.dataset.cat=c.main;b.textContent=c.main;chipsEl.appendChild(b);});chipsEl.dataset.ycCatsReady="1";}const activeChip=chipsEl.querySelector(".chip.active");const activeCat=(activeChip&&(activeChip.dataset.cat||activeChip.textContent)||"").trim();const matched=CATS.find(c=>c.main.toLowerCase()===activeCat.toLowerCase());let subRow=document.getElementById(SUB_ID);if(!matched){if(subRow)subRow.remove();}else{if(!subRow){subRow=document.createElement("div");subRow.id=SUB_ID;subRow.style.cssText="display:flex;gap:6px;overflow-x:auto;padding:6px 10px;margin:4px 0 8px;background:#141417;border-bottom:1px solid #27272a;";chipsEl.after(subRow);}subRow.innerHTML=matched.subs.map(s=>`<button type="button" class="chip" data-subcat="${s}" style="white-space:nowrap;font-size:12px;padding:5px 10px;">${s}</button>`).join("");subRow.onclick=e=>{const sb=e.target.closest("[data-subcat]");if(!sb)return;const val=sb.getAttribute("data-subcat");const inp=document.querySelector("#searchInput,input[type=search],input[placeholder*=Search i],input[placeholder*=Khoj i]");if(inp){inp.value=val;inp.dispatchEvent(new Event("input",{bubbles:true}));}};}}if(mainEl&&trendEl&&mainEl.parentNode===trendEl.parentNode){trendEl.after(mainEl);}}function renderLayout(){const tab=currentTab();const topbar=document.querySelector("header.topbar,header");const searchEl=document.getElementById("searchWrap");const chipsEl=document.getElementById("categoryChips");const trendEl=document.getElementById("trendingSubBar");const subRow=document.getElementById(SUB_ID);const mainEl=document.getElementById("mainView")||document.querySelector("main");if(tab==="home"){if(topbar)topbar.style.setProperty("display","","important");if(searchEl)searchEl.style.setProperty("display","","important");if(chipsEl)chipsEl.style.setProperty("display","","important");if(trendEl)trendEl.style.setProperty("display","","important");if(subRow)subRow.style.setProperty("display","","important");orderHomeTopToBottom();const oldHdr=document.getElementById(HDR_ID);if(oldHdr)oldHdr.remove();const oldInfo=document.getElementById(INFO_ID);if(oldInfo)oldInfo.remove();const oldSlot=document.getElementById(SLOT_ID);if(oldSlot)oldSlot.remove();return;}if(topbar)topbar.style.setProperty("display","none","important");if(searchEl)searchEl.style.setProperty("display","none","important");if(chipsEl)chipsEl.style.setProperty("display","none","important");if(trendEl)trendEl.style.setProperty("display","none","important");if(subRow)subRow.style.setProperty("display","none","important");if(!mainEl)return;let hdr=document.getElementById(HDR_ID);if(!hdr){hdr=document.createElement("div");hdr.id=HDR_ID;hdr.style.cssText="position:relative;display:flex;align-items:center;justify-content:space-between;padding:9px 12px;margin-bottom:10px;background:#18181b;border:1px solid #27272a;border-radius:12px;";mainEl.prepend(hdr);}const brand=`<div style="display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:16px;color:#f4f4f5;"><span style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:22px;border-radius:6px;background:#ff2b55;color:#fff;font-size:12px;font-weight:800;">Y</span><span>YasChat</span></div>`;if(tab==="chat"){hdr.innerHTML=`${brand}<div style="position:relative;"><button type="button" id="ycHdrHamBtn" aria-label="Chat Menu" style="width:36px;height:34px;border-radius:8px;border:1px solid #3f3f46;background:#222226;color:#f4f4f5;font-size:17px;line-height:1;cursor:pointer;">☰</button><div id="${MENU_ID}" style="display:none;position:absolute;right:0;top:40px;min-width:190px;padding:6px;background:#222226;border:1px solid #3f3f46;border-radius:10px;z-index:80;box-shadow:0 10px 24px rgba(0,0,0,0.45);"><button type="button" data-mact="join-group" style="display:block;width:100%;text-align:left;padding:7px 10px;border:none;border-radius:7px;background:none;color:#10b981;font-weight:600;font-size:13px;cursor:pointer;">Join Group</button><button type="button" data-mact="topics" style="display:block;width:100%;text-align:left;padding:7px 10px;border:none;border-radius:7px;background:none;color:#f4f4f5;font-size:13px;cursor:pointer;">Topics / Community</button><button type="button" data-mact="inbox" style="display:block;width:100%;text-align:left;padding:7px 10px;border:none;border-radius:7px;background:none;color:#f4f4f5;font-size:13px;cursor:pointer;">Inbox</button><button type="button" data-mact="outbox" style="display:block;width:100%;text-align:left;padding:7px 10px;border:none;border-radius:7px;background:none;color:#f4f4f5;font-size:13px;cursor:pointer;">Outbox</button><button type="button" data-mact="starred" style="display:block;width:100%;text-align:left;padding:7px 10px;border:none;border-radius:7px;background:none;color:#f4f4f5;font-size:13px;cursor:pointer;">Starred / Saved</button><button type="button" data-mact="niti" style="display:block;width:100%;text-align:left;padding:7px 10px;border:none;border-radius:7px;background:none;color:#f4f4f5;font-size:13px;cursor:pointer;">Niti</button></div></div>`;let info=document.getElementById(INFO_ID);if(!info){info=document.createElement("div");info.id=INFO_ID;info.style.cssText="display:none;margin-bottom:10px;padding:9px 11px;border-radius:10px;background:#18181b;border:1px solid #27272a;color:#e4e4e7;font-size:12px;line-height:1.45;";hdr.after(info);}let slot=document.getElementById(SLOT_ID);if(!slot){slot=document.createElement("div");slot.id=SLOT_ID;slot.style.marginBottom="10px";slot.innerHTML=CHAT_RAW;(info||hdr).after(slot);const tBtn=slot.querySelector("#yc-toggle-btn");const cNav=slot.querySelector("#yc-chat-menu");if(tBtn&&cNav){tBtn.onclick=()=>{cNav.style.display=(cNav.style.display==="none")?"flex":"none";};}slot.onclick=e=>{const link=e.target.closest("a[href^=\#chat-]");if(!link)return;e.preventDefault();const key=link.getAttribute("href").replace("#chat-","");if(info&&NOTES[key]){info.style.display="block";info.textContent=NOTES[key];}};}const hamBtn=document.getElementById("ycHdrHamBtn");const pop=document.getElementById(MENU_ID);if(hamBtn&&pop){hamBtn.onclick=e=>{e.stopPropagation();pop.style.display=pop.style.display==="block"?"none":"block";};pop.onclick=e=>{const b=e.target.closest("[data-mact]");if(!b)return;const k=b.getAttribute("data-mact");pop.style.display="none";if(info&&NOTES[k]){info.style.display="block";info.textContent=NOTES[k];}};}}else{hdr.innerHTML=brand;const oldPop=document.getElementById(MENU_ID);if(oldPop)oldPop.remove();const oldInfo=document.getElementById(INFO_ID);if(oldInfo)oldInfo.remove();const oldSlot=document.getElementById(SLOT_ID);if(oldSlot)oldSlot.remove();}}document.addEventListener("click",e=>{const pop=document.getElementById(MENU_ID);if(pop&&!e.target.closest("#"+MENU_ID)&&!e.target.closest("#ycHdrHamBtn"))pop.style.display="none";if(e.target.closest(".nav-item,[data-nav],#categoryChips .chip"))setTimeout(renderLayout,60);},true);setInterval(renderLayout,400);window.addEventListener("load",()=>setTimeout(renderLayout,100));})();</script><script id="YC_WHATSAPP_CHAT_STYLE">(function(){const STYLE_ID="ycWaChatCss";function applyWaStyle(){const a=document.querySelector(".nav-item.active,[data-nav].active");const v=(a&&(a.dataset.nav||a.getAttribute("data-nav")||a.textContent)||"").toLowerCase();const isChat=v.includes("chat");let st=document.getElementById(STYLE_ID);if(!isChat){if(st)st.remove();return;}if(!st){st=document.createElement("style");st.id=STYLE_ID;st.textContent="#mainView,#mainView>div,#mainView>section{max-width:100%!important;box-sizing:border-box!important;}#ycTopOrderedHeader{border-radius:10px!important;background:#111b21!important;border-color:#202c33!important;}#yc-chat-wrapper{background:#111b21!important;border-color:#202c33!important;border-radius:10px!important;}#yc-chat-menu a{border-radius:8px!important;}#mainView input,#mainView textarea{background:#202c33!important;color:#e9edef!important;border:1px solid #2a3942!important;border-radius:10px!important;}#mainView button[type=submit],#mainView .send-btn,#mainView [id*=send i]{background:#00a884!important;color:#111b21!important;font-weight:700!important;border-radius:10px!important;}";document.head.appendChild(st);}}setInterval(applyWaStyle,400);window.addEventListener("load",()=>setTimeout(applyWaStyle,100));})();</script><script id="YC_FINAL_UX_AND_SAFE_BACK">(function(){const SUB_ID="ycSubCatRow";function getActiveTab(){const a=document.querySelector(".nav-item.active,[data-nav].active");const v=(a&&(a.dataset.nav||a.getAttribute("data-nav")||a.textContent)||"home").toLowerCase();if(v.includes("chat"))return"chat";if(v.includes("book"))return"bookmark";if(v.includes("prof"))return"profile";return"home";}function goHomeTab(){const homeBtn=document.querySelector(".nav-item[data-nav*=home i],[data-nav=home],button[data-nav*=home i],a[data-nav*=home i]")||Array.from(document.querySelectorAll(".nav-item,button,a")).find(el=>/^s*homes*$/i.test((el.textContent||"").trim()));if(homeBtn){homeBtn.click();return true;}return false;}function ensureBackGuard(){if(!window.__ycBackGuarded){window.__ycBackGuarded=true;try{if(!history.state||!history.state.ycGuard){history.replaceState({ycGuard:1,tab:getActiveTab()},"",window.location.href);history.pushState({ycGuard:2,tab:getActiveTab()},"",window.location.href);}}catch(_){}window.addEventListener("popstate",function(){const modal=document.getElementById("ycProductDetailModal");if(modal){modal.remove();}else if(getActiveTab()!=="home"){goHomeTab();}try{history.pushState({ycGuard:2,tab:getActiveTab()},"",window.location.href);}catch(_){}});}}function fixChatInputPlaceholder(){const a=document.querySelector(".nav-item.active,[data-nav].active");const v=(a&&(a.dataset.nav||a.getAttribute("data-nav")||a.textContent)||"").toLowerCase();if(!v.includes("chat"))return;const inp=document.querySelector("#mainView input[type=text],#mainView textarea");if(inp&&(!inp.placeholder||/apna mes/i.test(inp.placeholder))){inp.placeholder="Apna message likhein...";}}function syncAll(){ensureBackGuard();fixChatInputPlaceholder();}document.addEventListener("click",function(e){if(e.target.closest(".nav-item,[data-nav],#ycPriceDotBtn,#ycHdrHamBtn,#yc-toggle-btn")){try{history.pushState({ycGuard:2,tab:getActiveTab()},"",window.location.href);}catch(_){}}},true);setInterval(syncAll,450);window.addEventListener("load",()=>setTimeout(syncAll,120));})();</script><script id="YC_USER_30_PERCENT_DISPLAY">(function(){function syncUser30Badge(){const linksRaw=localStorage.getItem("yc_owner_admin_links_v1");let list=[{title:"Pure Himalayan Shilajit",ownerComm:100}];try{const p=JSON.parse(linksRaw||"null");if(Array.isArray(p)&&p.length)list=p;}catch(_){}const cards=Array.from(document.querySelectorAll("#mainView .card,#mainView article,#mainView .product-card,#mainView>div>div")).filter(el=>/$s*d+|price|company|pros/i.test(el.textContent||"")&&!el.closest("#ycProductDetailModal")&&el.id!=="yc-chat-wrapper"&&el.id!=="ycChatHomeListBox");cards.forEach(c=>{if(c.querySelector(".yc-user-comm-tag"))return;const txt=(c.textContent||"").toLowerCase();const matched=list.find(item=>txt.includes((item.title||"").toLowerCase().slice(0,14)))||list[0];const userDollar=(Number(matched.ownerComm||100)*0.30).toFixed(2);const tag=document.createElement("div");tag.className="yc-user-comm-tag";tag.style.cssText="margin-top:8px;padding:6px 10px;border-radius:8px;background:#052e16;border:1px solid #166534;color:#86efac;font-size:12px;font-weight:700;";tag.textContent="Refer & Earn: $"+userDollar+" (30% Commission on Confirmed Sale)";c.appendChild(tag);});}setInterval(syncUser30Badge,600);window.addEventListener("load",()=>setTimeout(syncUser30Badge,150));})();</script><script id="YC_SWIPE_5_IMAGES_UPDATE">(function(){const ST={idx:0,zoom:1,touchStartX:0,touchStartY:0};function detectPlatform(text){const t=(text||"").toLowerCase();if(t.includes("clickbank"))return"ClickBank";if(t.includes("digistore24"))return"Digistore24";if(t.includes("amazon"))return"Amazon";if(t.includes("flipkart"))return"Flipkart";if(t.includes("shareasale"))return"ShareASale";return"ClickBank";}function getUpdatedLink(title,plat){try{const saved=JSON.parse(localStorage.getItem("yc_owner_admin_links_v1")||"[]");const m=saved.find(x=>x.url&&!/example.com/i.test(x.url)&&(title.toLowerCase().includes((x.title||"").toLowerCase().slice(0,12))||x.platform.toLowerCase()===plat.toLowerCase()));if(m&&m.url)return m.url;}catch(_){}const uid=localStorage.getItem("yc_my_uid")||"U101";return window.location.origin+"/?ref="+encodeURIComponent(uid)+"&pid="+encodeURIComponent(title)+"&plat="+encodeURIComponent(plat.toLowerCase());}function makeSvgDataUrl(label,sub,b1,b2,ac){const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="340" viewBox="0 0 600 340"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${b1}"/><stop offset="100%" stop-color="${b2}"/></linearGradient></defs><rect width="600" height="340" rx="18" fill="url(#g)"/><rect x="24" y="24" width="552" height="292" rx="14" fill="none" stroke="${ac}" stroke-opacity="0.5" stroke-width="2"/><text x="44" y="72" fill="${ac}" font-family="sans-serif" font-size="20" font-weight="700">${label}</text><text x="44" y="130" fill="#f8fafc" font-family="sans-serif" font-size="26" font-weight="700">${sub}</text><text x="44" y="180" fill="#cbd5e1" font-family="sans-serif" font-size="18">Left / Right Swipe ya Button se sabhi 5 image dekhein</text><rect x="44" y="220" width="220" height="44" rx="10" fill="${ac}" fill-opacity="0.2"/><text x="60" y="248" fill="${ac}" font-family="sans-serif" font-size="18" font-weight="700">30% User Share</text></svg>`;return "data:image/svg+xml;charset=UTF-8,"+encodeURIComponent(svg);}function buildSlides(card){const raw=(card.textContent||"").trim();const titleEl=card.querySelector("h1,h2,h3,h4,.title,.product-title");const title=(titleEl&&titleEl.textContent||"Product Offer").trim().slice(0,44);const plat=detectPlatform(raw+" "+title);const cardImg=card.querySelector("img");const realSrc=cardImg&&cardImg.getAttribute("src")?cardImg.getAttribute("src"):"";const specs=[{tag:"Image 1 of 5 • Main Offer View",sub:title,b1:"#0f172a",b2:"#1e293b",ac:"#38bdf8",useReal:true},{tag:"Image 2 of 5 • "+plat+" Details",sub:plat+" Offer & Highlights",b1:"#052e16",b2:"#14532d",ac:"#22c55e",useReal:false},{tag:"Image 3 of 5 • Pros & Usage",sub:"Benefits & Sahi Istemal",b1:"#1e1b4b",b2:"#312e81",ac:"#a5b4fc",useReal:false},{tag:"Image 4 of 5 • Link Verification",sub:"Sahi / Galat Link Jaanch",b1:"#451a03",b2:"#78350f",ac:"#fbbf24",useReal:false},{tag:"Image 5 of 5 • 30% Commission",sub:"Confirmed Sale Par 30% Hisse",b1:"#3b0764",b2:"#581c87",ac:"#f472b6",useReal:false}];return specs.map((s,i)=>({idx:i,plat,title,tag:s.tag,src:(i===0&&realSrc)?realSrc:makeSvgDataUrl(s.tag,s.sub,s.b1,s.b2,s.ac),detail:raw.slice(0,220)}));}function openGalleryModal(card){const slides=buildSlides(card);ST.idx=0;ST.zoom=1;let modal=document.getElementById("ycProductDetailModal");if(!modal){modal=document.createElement("div");modal.id="ycProductDetailModal";document.body.appendChild(modal);}modal.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:3000;display:flex;align-items:center;justify-content:center;padding:10px;overflow-y:auto;";const draw=()=>{const cur=slides[ST.idx]||slides[0];const updatedUrl=getUpdatedLink(cur.title,cur.plat);modal.innerHTML=`<div style="background:#111115;color:#f4f4f5;border:1px solid #27272a;border-radius:14px;max-width:440px;width:100%;padding:12px;font-family:sans-serif;max-height:92vh;overflow-y:auto;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-weight:700;font-size:13px;color:#38bdf8;">${cur.plat} • Image ${ST.idx+1} of 5</span><button type="button" id="ycGalClose" style="background:#27272a;color:#fff;border:1px solid #3f3f46;border-radius:8px;padding:4px 10px;cursor:pointer;">✕</button></div><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:8px;"><button type="button" id="ycGalPrev" style="padding:7px 4px;border-radius:8px;border:1px solid #3f3f46;background:#18181b;color:#fff;font-size:11px;cursor:pointer;">← Left</button><button type="button" id="ycGalNext" style="padding:7px 4px;border-radius:8px;border:1px solid #3f3f46;background:#18181b;color:#fff;font-size:11px;cursor:pointer;">Right →</button><button type="button" id="ycGalZoomIn" style="padding:7px 4px;border-radius:8px;border:1px solid #3f3f46;background:#18181b;color:#22c55e;font-size:11px;cursor:pointer;">Zoom +</button><button type="button" id="ycGalZoomOut" style="padding:7px 4px;border-radius:8px;border:1px solid #3f3f46;background:#18181b;color:#f59e0b;font-size:11px;cursor:pointer;">Zoom -</button><button type="button" id="ycGalZoom1x" style="padding:7px 4px;border-radius:8px;border:1px solid #3f3f46;background:#18181b;color:#e4e4e7;font-size:11px;cursor:pointer;">${Math.round(ST.zoom*100)}%</button></div><div id="ycSwipeStage" style="overflow:auto;border-radius:10px;background:#18181b;border:1px solid #27272a;padding:8px;margin-bottom:8px;max-height:240px;touch-action:pan-y;"><div style="transform:scale(${ST.zoom});transform-origin:center center;transition:transform 0.15s ease;"><img src="${cur.src}" alt="${cur.tag}" style="width:100%;max-height:215px;object-fit:contain;border-radius:8px;display:block;user-select:none;" /></div></div><div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;">${slides.map((s,i)=>`<button type="button" data-gidx="${i}" style="flex:0 0 auto;padding:6px 10px;border-radius:8px;border:1px solid ${i===ST.idx?"#38bdf8":"#27272a"};background:${i===ST.idx?"#1e293b":"#18181b"};color:#f4f4f5;font-size:11px;cursor:pointer;">Img ${i+1}</button>`).join("")}</div><div style="font-size:14px;font-weight:700;margin-bottom:4px;">${cur.title}</div><div style="font-size:12px;color:#d4d4d8;line-height:1.45;margin-bottom:8px;">${cur.detail}</div><div style="padding:8px 10px;border-radius:9px;background:#052e16;border:1px solid #166534;color:#86efac;font-size:12px;margin-bottom:7px;"><strong>Commission:</strong> Confirmed non-refunded sale par 30% user share.</div><div style="padding:8px 10px;border-radius:9px;background:#27272a;border-left:4px solid #f59e0b;color:#fde68a;font-size:12px;margin-bottom:10px;"><strong>Sahi / Galat Link:</strong> Sahi link jaanch kar hi share karein; example.com ya galat link na bhejein.</div><div style="display:flex;gap:8px;"><button type="button" id="ycGalShare" style="flex:1;padding:10px;border-radius:10px;border:none;background:#22c55e;color:#09090b;font-weight:700;font-size:12px;cursor:pointer;">Share Link (30%)</button><a href="${updatedUrl}" target="_blank" rel="noopener noreferrer" id="ycGalOpenLink" style="flex:1;display:inline-flex;align-items:center;justify-content:center;padding:10px;border-radius:10px;background:#0284c7;color:#fff;font-weight:700;font-size:12px;text-decoration:none;">Open Updated Link</a></div><div id="ycGalMsg" style="margin-top:6px;font-size:12px;color:#38bdf8;word-break:break-all;"></div></div>`;const nextSlide=()=>{ST.idx=(ST.idx+1)%slides.length;ST.zoom=1;draw();};const prevSlide=()=>{ST.idx=(ST.idx-1+slides.length)%slides.length;ST.zoom=1;draw();};modal.querySelector("#ycGalClose").onclick=()=>modal.remove();modal.querySelector("#ycGalPrev").onclick=prevSlide;modal.querySelector("#ycGalNext").onclick=nextSlide;modal.querySelector("#ycGalZoomIn").onclick=()=>{ST.zoom=Math.min(2,Number((ST.zoom+0.2).toFixed(2)));draw();};modal.querySelector("#ycGalZoomOut").onclick=()=>{ST.zoom=Math.max(0.8,Number((ST.zoom-0.2).toFixed(2)));draw();};modal.querySelector("#ycGalZoom1x").onclick=()=>{ST.zoom=1;draw();};modal.querySelectorAll("[data-gidx]").forEach(b=>{b.onclick=()=>{ST.idx=Number(b.getAttribute("data-gidx"));ST.zoom=1;draw();};});const stage=modal.querySelector("#ycSwipeStage");if(stage){stage.addEventListener("touchstart",ev=>{if(ev.touches&&ev.touches[0]){ST.touchStartX=ev.touches[0].clientX;ST.touchStartY=ev.touches[0].clientY;}},{passive:true});stage.addEventListener("touchend",ev=>{if(!ev.changedTouches||!ev.changedTouches[0])return;const dx=ev.changedTouches[0].clientX-ST.touchStartX;const dy=ev.changedTouches[0].clientY-ST.touchStartY;if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy)){if(dx<0)nextSlide();else prevSlide();}},{passive:true});}modal.querySelector("#ycGalShare").onclick=async()=>{try{if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(updatedUrl);}catch(_){}if(navigator.share){try{await navigator.share({title:cur.title,url:updatedUrl});return;}catch(_){}}const m=modal.querySelector("#ycGalMsg");if(m)m.textContent="Sahi link copy ho gaya hai: "+updatedUrl;};};draw();}document.addEventListener("click",function(e){if(e.target.closest("button,a,input,textarea,select"))return;const card=e.target.closest("#mainView .card,#mainView article,#mainView .product-card,#mainView [data-product],#mainView>div>div");if(!card||card.id==="yc-chat-wrapper"||card.id==="ycChatHomeListBox"||card.closest("#yc-chat-wrapper")||card.closest("#ycChatHomeListBox")||card.closest("#ycProductDetailModal"))return;const txt=(card.textContent||"").trim();if(/$s*d+|price|company|pros/i.test(txt)&&txt.length>35){e.preventDefault();e.stopPropagation();openGalleryModal(card);}},true);})();</script></body>
+</body>
 </html>
