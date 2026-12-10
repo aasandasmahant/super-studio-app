@@ -15,6 +15,28 @@ function sendJson(res, statusCode, payload) {
   res.end(body);
 }
 
+const DEFAULT_HISTORY_LIMIT = 50;
+const MAX_HISTORY_LIMIT = 100;
+
+function paginateChatMessages(allMessages, room, limit, before) {
+  const roomMessages = allMessages.filter((message) => (message.room || "general") === room);
+  let end = roomMessages.length;
+  if (before) {
+    const cursorIndex = roomMessages.findIndex((message) => message.id === before);
+    if (cursorIndex < 0) return { ok: false, error: "INVALID_CHAT_CURSOR" };
+    end = cursorIndex;
+  }
+  const start = Math.max(0, end - limit);
+  const messages = roomMessages.slice(start, end);
+  return {
+    ok: true,
+    messages,
+    count: messages.length,
+    hasMore: start > 0,
+    nextCursor: start > 0 && messages.length ? messages[0].id : null
+  };
+}
+
 const MAX_CHAT_BODY_BYTES = 16 * 1024;
 
 function parseJsonBody(req) {
@@ -82,18 +104,37 @@ async function handleChatApi(req, res) {
   }
 
   if (req.method === "GET") {
-    const room = String(urlObj.searchParams.get("room") || "general").trim().slice(0, 32) || "general";
-    const limit = Math.min(Math.max(Number(urlObj.searchParams.get("limit")) || 50, 1), 200);
+    const roomValue = urlObj.searchParams.get("room") || "general";
+    if (!/^[A-Za-z0-9_-]{1,32}$/.test(roomValue)) {
+      sendJson(res, 400, { ok: false, error: "INVALID_CHAT_ROOM" });
+      return true;
+    }
+    const rawLimit = urlObj.searchParams.get("limit");
+    const parsedLimit = rawLimit === null ? DEFAULT_HISTORY_LIMIT : Number(rawLimit);
+    if (!Number.isInteger(parsedLimit) || parsedLimit < 1) {
+      sendJson(res, 400, { ok: false, error: "INVALID_CHAT_LIMIT" });
+      return true;
+    }
+    const limit = Math.min(parsedLimit, MAX_HISTORY_LIMIT);
+    const before = urlObj.searchParams.get("before");
+    if (before !== null && (before.length > 64 || !/^\d{1,16}_[a-f0-9]{6,32}$/.test(before))) {
+      sendJson(res, 400, { ok: false, error: "INVALID_CHAT_CURSOR" });
+      return true;
+    }
     try {
-      const messages = loadMessages()
-        .filter((m) => (m.room || "general") === room)
-        .slice(-limit);
-
+      const page = paginateChatMessages(loadMessages(), roomValue, limit, before);
+      if (!page.ok) {
+        sendJson(res, 400, { ok: false, error: page.error });
+        return true;
+      }
       sendJson(res, 200, {
         ok: true,
-        room,
-        count: messages.length,
-        messages
+        room: roomValue,
+        count: page.count,
+        limit,
+        hasMore: page.hasMore,
+        nextCursor: page.nextCursor,
+        messages: page.messages
       });
     } catch {
       sendJson(res, 503, { ok: false, error: "CHAT_STORE_UNAVAILABLE" });
@@ -136,7 +177,7 @@ async function handleChatApi(req, res) {
   return true;
 }
 
-module.exports = { handleChatApi };
+module.exports = { handleChatApi, paginateChatMessages, DEFAULT_HISTORY_LIMIT, MAX_HISTORY_LIMIT };
 
 /* YAS_RL_TOP_START */
 const __origModuleExports = module.exports;
