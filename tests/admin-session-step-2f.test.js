@@ -7,9 +7,9 @@ const path = require('node:path');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'routes', 'adminAuth.js'), 'utf8');
 
-test('login response returns the newly issued bearer token, not a removed session property', () => {
+test('login response returns the newly issued bearer token while storage retains only its hash', () => {
   assert.match(source, /tokenHash:\s*hashSessionToken\(token\)/);
-  assert.match(source, /token:\s*token\s*,/);
+  assert.match(source, /res\.json\(\{[\s\S]*?token,/);
   assert.doesNotMatch(source, /token:\s*session\.token\s*,/);
 });
 

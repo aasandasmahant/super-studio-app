@@ -114,7 +114,6 @@ function renderYasChatHtml() {
     <div id="feed"></div>
     <div id="status"></div>
     <form id="chatForm">
-      <input id="userInput" type="text" maxlength="40" value="AasanDas" placeholder="Naam" required />
       <input id="textInput" type="text" maxlength="500" placeholder="Message likhein..." required />
       <button class="send-btn" type="submit">Send</button>
     </form>
@@ -122,7 +121,6 @@ function renderYasChatHtml() {
   <script>
     const feed = document.getElementById("feed");
     const form = document.getElementById("chatForm");
-    const userInput = document.getElementById("userInput");
     const textInput = document.getElementById("textInput");
     const statusEl = document.getElementById("status");
     const connState = document.getElementById("connState");
@@ -177,13 +175,12 @@ function renderYasChatHtml() {
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const text = textInput.value.trim();
-      const user = userInput.value.trim() || "AasanDas";
       if (!text) return;
       statusEl.textContent = "";
       const r = await fetch("/api/chat/messages", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ user, text })
+        body: JSON.stringify({ text })
       });
       const d = await r.json().catch(() => ({}));
       if (r.status === 201 && d.message) {

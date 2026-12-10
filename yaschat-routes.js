@@ -15,28 +15,61 @@ function sendJson(res, statusCode, payload) {
   res.end(body);
 }
 
+const MAX_CHAT_BODY_BYTES = 16 * 1024;
+
 function parseJsonBody(req) {
   return new Promise((resolve, reject) => {
-    let raw = "";
+    const chunks = [];
     let size = 0;
+    let settled = false;
+
+    function fail(code) {
+      if (settled) return;
+      settled = true;
+      reject(new Error(code));
+    }
+
+    const contentType = String((req.headers && req.headers["content-type"]) || "").toLowerCase();
+    if (!contentType.startsWith("application/json")) {
+      fail("UNSUPPORTED_MEDIA_TYPE");
+      req.resume();
+      return;
+    }
+
     req.on("data", (chunk) => {
+      if (settled) return;
       size += chunk.length;
-      if (size > 16384) {
-        reject(new Error("PAYLOAD_TOO_LARGE"));
-        req.destroy();
+      if (size > MAX_CHAT_BODY_BYTES) {
+        fail("PAYLOAD_TOO_LARGE");
+        req.resume();
         return;
       }
-      raw += chunk.toString("utf8");
+      chunks.push(chunk);
     });
     req.on("end", () => {
-      if (!raw.trim()) return resolve({});
+      if (settled) return;
+      if (size === 0) {
+        settled = true;
+        return resolve({});
+      }
       try {
-        resolve(JSON.parse(raw));
+        const parsed = JSON.parse(Buffer.concat(chunks, size).toString("utf8"));
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          return fail("INVALID_JSON");
+        }
+        settled = true;
+        resolve(parsed);
       } catch {
-        reject(new Error("INVALID_JSON"));
+        fail("INVALID_JSON");
       }
     });
-    req.on("error", reject);
+    req.on("error", (error) => {
+      if (!settled) {
+        settled = true;
+        reject(error);
+      }
+    });
+    req.on("aborted", () => fail("REQUEST_ABORTED"));
   });
 }
 
@@ -51,16 +84,20 @@ async function handleChatApi(req, res) {
   if (req.method === "GET") {
     const room = String(urlObj.searchParams.get("room") || "general").trim().slice(0, 32) || "general";
     const limit = Math.min(Math.max(Number(urlObj.searchParams.get("limit")) || 50, 1), 200);
-    const messages = loadMessages()
-      .filter((m) => (m.room || "general") === room)
-      .slice(-limit);
+    try {
+      const messages = loadMessages()
+        .filter((m) => (m.room || "general") === room)
+        .slice(-limit);
 
-    sendJson(res, 200, {
-      ok: true,
-      room,
-      count: messages.length,
-      messages
-    });
+      sendJson(res, 200, {
+        ok: true,
+        room,
+        count: messages.length,
+        messages
+      });
+    } catch {
+      sendJson(res, 503, { ok: false, error: "CHAT_STORE_UNAVAILABLE" });
+    }
     return true;
   }
 
@@ -85,8 +122,12 @@ async function handleChatApi(req, res) {
       });
       return true;
     } catch (err) {
-      const status = err && err.message === "PAYLOAD_TOO_LARGE" ? 413 : 400;
-      sendJson(res, status, { ok: false, error: err.message || "BAD_REQUEST" });
+      const status = err && err.message === "PAYLOAD_TOO_LARGE" ? 413
+        : err && err.message === "UNSUPPORTED_MEDIA_TYPE" ? 415
+        : err && err.code === "CHAT_STORE_UNAVAILABLE" ? 503
+        : 400;
+      const errorCode = status === 503 ? "CHAT_STORE_UNAVAILABLE" : (err.message || "BAD_REQUEST");
+      sendJson(res, status, { ok: false, error: errorCode });
       return true;
     }
   }
@@ -103,7 +144,7 @@ module.exports = function wrappedChatRoutes(req, res, ...rest) {
   try {
     const p = (req && req.url ? req.url : "/").split("?")[0];
     if (p === "/api/chat/messages" && req.method === "POST") {
-      const ipKey = ((req.headers && req.headers["x-forwarded-for"]) || (req.socket && req.socket.remoteAddress) || "local").toString().split(",")[0].trim();
+      const ipKey = ((req.socket && req.socket.remoteAddress) || "local").toString().slice(0, 128);
       if (!allowMessageBurst(ipKey)) {
         if (!res.headersSent) {
           res.writeHead(429, { "Content-Type": "application/json; charset=utf-8" });
