@@ -4,7 +4,7 @@
 - Inspect the data directory with lstat and reject symlinked or non-directory paths.
 - Inspect an existing message store with lstat and reject symlinks and non-regular files.
 - Enforce private directory (0700) and message-file (0600) permissions.
-- Inspect lock paths without following symlinks before stale-lock recovery.
+- Inspect lock paths without following symlinks. Existing locks, including stale-looking locks, fail closed with `CHAT_STORE_BUSY`; automatic stale-lock deletion is disabled to prevent pathname replacement races.
 
 ## Tests
 - Added focused filesystem-stat validation tests for directories, regular files, and missing metadata.
