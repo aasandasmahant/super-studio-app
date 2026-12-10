@@ -100,10 +100,12 @@ function isValidStoredMessage(message) {
   if (typeof message.id !== "string" ||
       message.id.length > 64 ||
       !/^\d{1,16}_[a-f0-9]{6,32}$/.test(message.id)) return false;
-  if (typeof message.room !== "string" ||
-      message.room.length < 1 ||
-      message.room.length > 32 ||
-      !/^[A-Za-z0-9_-]+$/.test(message.room)) return false;
+  // Older stored messages may omit room; the history route treats them as "general".
+  if (Object.prototype.hasOwnProperty.call(message, "room") &&
+      (typeof message.room !== "string" ||
+       message.room.length < 1 ||
+       message.room.length > 32 ||
+       !/^[A-Za-z0-9_-]+$/.test(message.room))) return false;
   if (typeof message.user !== "string" ||
       message.user.length < 1 ||
       message.user.length > 64) return false;
