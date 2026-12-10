@@ -153,18 +153,6 @@ const server = http.createServer(async (req, res) => {
     }));
   }
 
-  if (false && cleanUrl === "/api/paypal/payout" && req.method === "POST") {
-    const body = await readBody(req);
-    if (monetizationEngine && typeof monetizationEngine.requestPayPalPayout === "function") {
-      try {
-        const result = await monetizationEngine.requestPayPalPayout(body);
-        return sendJson(res, 200, { ok: true, result });
-      } catch (err) {
-        return sendJson(res, 400, { ok: false, error: err.message });
-      }
-    }
-    return sendJson(res, 501, { ok: false, error: "requestPayPalPayout not available" });
-  }
 
   const relPath = cleanUrl === "/" ? "index.html" : cleanUrl.replace(/^\/+/, "");
   const filePath = path.resolve(pubDir, relPath);
