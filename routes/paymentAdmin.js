@@ -1,6 +1,9 @@
 const express = require('express');
 const router = express.Router();
 
+// SECURITY HOLD: privileged route remains unavailable until owner auth, role checks, CSRF and audit logging are verified.
+router.use(require('../security/admin-api-guard'));
+
 function getPaymentState() {
   if (typeof paymentState !== 'undefined' && paymentState && typeof paymentState === 'object') {
     return paymentState;
