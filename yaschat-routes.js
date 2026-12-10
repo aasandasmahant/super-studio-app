@@ -136,7 +136,7 @@ module.exports = function wrappedChatRoutes(req, res, ...rest) {
   try {
     const p = (req && req.url ? req.url : "/").split("?")[0];
     if (p === "/api/chat/messages" && req.method === "POST") {
-      const ipKey = ((req.headers && req.headers["x-forwarded-for"]) || (req.socket && req.socket.remoteAddress) || "local").toString().split(",")[0].trim();
+      const ipKey = ((req.socket && req.socket.remoteAddress) || "local").toString().slice(0, 128);
       if (!allowMessageBurst(ipKey)) {
         if (!res.headersSent) {
           res.writeHead(429, { "Content-Type": "application/json; charset=utf-8" });
