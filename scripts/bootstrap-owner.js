@@ -39,8 +39,8 @@ function main() {
       password: process.env.ADMIN_OWNER_PASSWORD || '',
       confirmation: process.env.ADMIN_BOOTSTRAP_CONFIRM
     });
-    process.stdout.write('Initial owner created: ' + owner.email + '\\n');
-    process.stdout.write('One-time lock marker retained at storage/admin-owner-bootstrap.lock. Remove bootstrap environment variables from the deployment configuration.\\n');
+    process.stdout.write('Initial owner created: ' + owner.email + '\n');
+    process.stdout.write('One-time lock marker retained at storage/admin-owner-bootstrap.lock. Remove bootstrap environment variables from the deployment configuration.\n');
   } finally {
     // Deliberately retain the lock marker: deleting a lock by pathname can race
     // with replacement. The marker also prevents accidental second execution.
@@ -52,7 +52,7 @@ if (require.main === module) {
   try {
     main();
   } catch (error) {
-    process.stderr.write('Owner bootstrap failed: ' + error.message + '\\n');
+    process.stderr.write('Owner bootstrap failed: ' + error.message + '\n');
     process.exitCode = 1;
   }
 }
