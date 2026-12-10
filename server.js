@@ -93,7 +93,7 @@ function readBody(req) {
       receivedBytes += chunk.length;
       if (receivedBytes > MAX_REQUEST_BODY_BYTES) {
         fail("BODY_TOO_LARGE", "Request body exceeds the 64 KiB limit.");
-        req.pause();
+        req.resume();
         return;
       }
       raw += chunk.toString("utf8");
