@@ -41,7 +41,7 @@ function allowMessageBurst(key) {
 }
 
 function pushLiveEvent(eventName, data) {
-  const frame = `event: ${eventName}\\ndata: ${JSON.stringify(data)}\\n\\n`;
+  const frame = `event: ${eventName}\ndata: ${JSON.stringify(data)}\n\n`;
   for (const res of clients) {
     try {
       // A false return means the writable buffer is full; disconnect rather than
@@ -89,7 +89,7 @@ function handleChatLive(req, res) {
     res.on("error", () => removeLiveClient(res));
 
     try {
-      if (!res.write(`event: connected\\ndata: ${JSON.stringify({ ok: true })}\\n\\n`)) {
+      if (!res.write(`event: connected\ndata: ${JSON.stringify({ ok: true })}\n\n`)) {
         removeLiveClient(res);
         res.end();
         return true;
@@ -102,7 +102,7 @@ function handleChatLive(req, res) {
 
     const ping = setInterval(() => {
       try {
-        if (!res.write(": keepalive\\n\\n")) {
+        if (!res.write(": keepalive\n\n")) {
           removeLiveClient(res);
           res.end();
         }
