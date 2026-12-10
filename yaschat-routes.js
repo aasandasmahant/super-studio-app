@@ -52,7 +52,7 @@ function validateHistoryQuery(searchParams) {
 }
 
 function paginateChatMessages(allMessages, room, limit, before) {
-  const roomMessages = allMessages.filter((message) => message.room === room);
+  const roomMessages = allMessages.filter((message) => (message.room || "general") === room);
   let end = roomMessages.length;
   if (before) {
     const cursorIndex = roomMessages.findIndex((message) => message.id === before);
