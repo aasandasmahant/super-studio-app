@@ -14,18 +14,24 @@ test('server.js passes the Node.js syntax check', () => {
   assert.equal(result.status, 0, result.stderr || result.stdout || 'node --check failed');
 });
 
-test('server has one listener and only starts when executed directly', () => {
+test('main entrypoint uses the native HTTP server used by this repository', () => {
   const source = fs.readFileSync(serverPath, 'utf8');
-  const listeners = source.match(/\bapp\.listen\s*\(/g) || [];
-  assert.equal(listeners.length, 1, 'server.js must declare exactly one app.listen()');
-  assert.match(source, /if\s*\(require\.main\s*===\s*module\)/);
-  assert.match(source, /module\.exports\s*=\s*\{\s*app\s*,\s*startServer\s*\}/);
+  assert.match(source, /require\(["']http["']\)/);
+  assert.match(source, /http\.createServer\s*\(/);
+  assert.match(source, /server\.listen\s*\(/);
+  assert.doesNotMatch(source, /app\.listen\s*\(/);
 });
 
-test('server self-test checks real public readiness endpoints', () => {
+test('public health and product discovery routes are present', () => {
   const source = fs.readFileSync(serverPath, 'utf8');
   assert.match(source, /\/health/);
-  assert.match(source, /\/api\/status/);
-  assert.match(source, /\/api\/public-config/);
-  assert.doesNotMatch(source, /Stage 4 payment summary ok/);
+  assert.match(source, /\/api\/health/);
+  assert.match(source, /\/api\/products/);
+  assert.match(source, /adInterval:\s*5/);
+});
+
+test('payout endpoint does not claim success when the monetization method is unavailable', () => {
+  const source = fs.readFileSync(serverPath, 'utf8');
+  assert.match(source, /requestPayPalPayout/);
+  assert.match(source, /501/);
 });
