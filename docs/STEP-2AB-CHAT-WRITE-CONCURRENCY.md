@@ -4,7 +4,8 @@
 - Added a filesystem exclusive-create lock around the read/append/write transaction.
 - Routed POST message persistence through one append operation so concurrent server processes cannot silently overwrite one another's latest messages.
 - A currently held lock returns a controlled CHAT_STORE_BUSY response instead of performing an unsafe write.
-- Locks older than 30 seconds are eligible for stale-lock recovery after a process crash.
+- Existing locks, including stale-looking locks, fail closed with `CHAT_STORE_BUSY`; automatic stale-lock deletion is disabled because pathname-based deletion can race with a replacement lock.
+- After confirming no writer is active, an operator may remove an orphaned lock during controlled maintenance; do not automatically unlink it in request handling.
 - Preserved atomic temp-file replacement and the 1,000-message retention cap.
 
 ## Tests
