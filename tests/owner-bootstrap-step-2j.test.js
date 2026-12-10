@@ -90,3 +90,12 @@ test('admin state storage rejects malformed security collections', () => {
   assert.match(store, /sessions must be an array/);
   assert.match(store, /pendingOtps must be an object/);
 });
+
+test('admin state writes acquire an exclusive lock before checking disk revision', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const store = fs.readFileSync(path.join(__dirname, '..', 'security', 'admin-state-store.js'), 'utf8');
+  assert.match(store, /admin-auth-state\.write\.lock/);
+  assert.match(store, /fs\.openSync\(lockFile, 'wx', 0o600\)/);
+  assert.match(store, /ADMIN_STATE_WRITE_LOCKED/);
+});
