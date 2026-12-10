@@ -3,6 +3,9 @@ const crypto = require('crypto');
 
 const router = express.Router();
 
+// SECURITY HOLD: privileged route remains unavailable until owner auth, role checks, CSRF and audit logging are verified.
+router.use(require('../security/admin-api-guard'));
+
 router.get('/run', async (req, res) => {
   const startedAt = Date.now();
   const base = `${req.protocol}://${req.get('host')}`;
