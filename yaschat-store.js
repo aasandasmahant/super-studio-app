@@ -124,7 +124,9 @@ function loadMessages() {
   } catch {
     throw storeError();
   }
-  if (!data || typeof data !== "object" || !Array.isArray(data.messages)) {
+  if (!data || typeof data !== "object" || Array.isArray(data) ||
+      !Array.isArray(data.messages) || data.messages.length > 1000 ||
+      data.messages.some((message) => !isValidStoredMessage(message))) {
     throw storeError();
   }
   return data.messages;
@@ -134,6 +136,7 @@ function saveMessages(messages) {
   ensureStore();
   if (!Array.isArray(messages)) throw storeError();
   const safeList = messages.slice(-1000);
+  if (safeList.some((message) => !isValidStoredMessage(message))) throw storeError();
   const tempFile = path.join(
     STORE_DIR,
     `.yaschat-messages.${process.pid}.${crypto.randomBytes(8).toString("hex")}.tmp`
@@ -172,6 +175,7 @@ function getStorageStatus() {
 
 module.exports = {
   validateAndBuildMessage,
+  isValidStoredMessage,
   loadMessages,
   saveMessages,
   getStorageStatus
