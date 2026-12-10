@@ -1,6 +1,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const { loadAdminState } = require("../security/admin-state-store");
+const { hashOtp, verifyOtp, isOtpPepperConfigured } = require('../security/otp-crypto');
 let __persistedAdminState = null;
 function getPersistentAdminState() {
   if (!__persistedAdminState) __persistedAdminState = loadAdminState();
@@ -55,16 +56,7 @@ function hashSessionToken(token) {
   return crypto.createHash("sha256").update(String(token || "")).digest("hex");
 }
 
-function hashOtp(challengeId, otp) {
-  return crypto.createHash("sha256").update(`${challengeId}:${otp}`).digest("hex");
-}
 
-function verifyOtp(challengeId, otp, storedHash) {
-  if (!/^[a-f0-9]{64}$/i.test(storedHash || "")) return false;
-  const expected = Buffer.from(storedHash, "hex");
-  const supplied = Buffer.from(hashOtp(challengeId, otp), "hex");
-  return expected.length === supplied.length && crypto.timingSafeEqual(expected, supplied);
-}
 
 
 function recordLog(st, entry) {
@@ -144,6 +136,9 @@ router.post('/login/request-otp', (req, res) => {
   if (!email || !password || !ALLOWED_ROLES.includes(role)) {
     return res.status(400).json({ ok: false, error: 'email, password, and valid role required' });
   }
+  if (!isOtpPepperConfigured()) {
+    return res.status(503).json({ ok: false, code: 'ADMIN_OTP_SECRET_NOT_CONFIGURED' });
+  }
 
   const st = getAuthState();
   const now = Date.now();
@@ -206,6 +201,9 @@ router.post('/login/verify-otp', (req, res) => {
 
   if (!challengeId || !otp) {
     return res.status(400).json({ ok: false, error: 'challengeId and otp required' });
+  }
+  if (!isOtpPepperConfigured()) {
+    return res.status(503).json({ ok: false, code: 'ADMIN_OTP_SECRET_NOT_CONFIGURED' });
   }
 
   const st = getAuthState();
