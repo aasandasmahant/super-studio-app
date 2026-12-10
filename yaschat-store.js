@@ -99,7 +99,7 @@ function isValidStoredMessage(message) {
   if (Object.keys(message).some((key) => !allowed.has(key))) return false;
   if (typeof message.id !== "string" ||
       message.id.length > 64 ||
-      !/^\\d{1,16}_[a-f0-9]{6,32}$/.test(message.id)) return false;
+      !/^\d{1,16}_[a-f0-9]{6,32}$/.test(message.id)) return false;
   if (typeof message.room !== "string" ||
       message.room.length < 1 ||
       message.room.length > 32 ||
