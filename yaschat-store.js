@@ -6,10 +6,24 @@ const MAX_MESSAGE_CHARS = 500;
 const STORE_DIR = path.join(__dirname, "data");
 const STORE_FILE = path.join(STORE_DIR, "yaschat-messages.json");
 
+function storeError() {
+  const error = new Error("CHAT_STORE_UNAVAILABLE");
+  error.code = "CHAT_STORE_UNAVAILABLE";
+  return error;
+}
+
 function ensureStore() {
-  fs.mkdirSync(STORE_DIR, { recursive: true });
-  if (!fs.existsSync(STORE_FILE)) {
-    fs.writeFileSync(STORE_FILE, JSON.stringify({ messages: [] }, null, 2), "utf8");
+  fs.mkdirSync(STORE_DIR, { recursive: true, mode: 0o700 });
+  try {
+    const fd = fs.openSync(STORE_FILE, "wx", 0o600);
+    try {
+      fs.writeFileSync(fd, JSON.stringify({ messages: [] }, null, 2), "utf8");
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch (error) {
+    if (!error || error.code !== "EEXIST") throw storeError();
   }
 }
 
@@ -24,7 +38,7 @@ function escapeSafeText(raw) {
 }
 
 function validateAndBuildMessage(input) {
-  const payload = input && typeof input === "object" ? input : {};
+  const payload = input && typeof input === "object" && !Array.isArray(input) ? input : {};
   const rawText = String(payload.text || payload.message || "").trim();
   if (!rawText) {
     return { ok: false, error: "EMPTY_MESSAGE" };
@@ -51,19 +65,48 @@ function validateAndBuildMessage(input) {
 
 function loadMessages() {
   ensureStore();
+  let data;
   try {
-    const data = JSON.parse(fs.readFileSync(STORE_FILE, "utf8"));
-    return Array.isArray(data.messages) ? data.messages : [];
+    data = JSON.parse(fs.readFileSync(STORE_FILE, "utf8"));
   } catch {
-    return [];
+    throw storeError();
   }
+  if (!data || typeof data !== "object" || !Array.isArray(data.messages)) {
+    throw storeError();
+  }
+  return data.messages;
 }
 
 function saveMessages(messages) {
   ensureStore();
-  const safeList = Array.isArray(messages) ? messages.slice(-1000) : [];
-  fs.writeFileSync(STORE_FILE, JSON.stringify({ messages: safeList }, null, 2), "utf8");
-  return safeList;
+  if (!Array.isArray(messages)) throw storeError();
+  const safeList = messages.slice(-1000);
+  const tempFile = path.join(
+    STORE_DIR,
+    `.yaschat-messages.${process.pid}.${crypto.randomBytes(8).toString("hex")}.tmp`
+  );
+  let fd;
+  try {
+    fd = fs.openSync(tempFile, "wx", 0o600);
+    fs.writeFileSync(fd, JSON.stringify({ messages: safeList }, null, 2), "utf8");
+    fs.fsyncSync(fd);
+    fs.closeSync(fd);
+    fd = undefined;
+    fs.renameSync(tempFile, STORE_FILE);
+    try {
+      const dirFd = fs.openSync(STORE_DIR, "r");
+      try { fs.fsyncSync(dirFd); } finally { fs.closeSync(dirFd); }
+    } catch {
+      // Directory fsync is not supported on every platform; atomic rename still applies.
+    }
+    return safeList;
+  } catch {
+    if (fd !== undefined) {
+      try { fs.closeSync(fd); } catch {}
+    }
+    try { fs.unlinkSync(tempFile); } catch {}
+    throw storeError();
+  }
 }
 
 function getStorageStatus() {
