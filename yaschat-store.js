@@ -47,7 +47,8 @@ function validateAndBuildMessage(input) {
     return { ok: false, error: "MESSAGE_TOO_LONG", maxChars: MAX_MESSAGE_CHARS };
   }
 
-  const user = escapeSafeText(payload.user || payload.sender || "Guest").slice(0, 40) || "Guest";
+  // Authentication is not wired into this public chat endpoint yet. Never trust a client-supplied display name.
+  const user = "Guest";
   const room = escapeSafeText(payload.room || "general").slice(0, 32) || "general";
   const text = escapeSafeText(rawText);
 
