@@ -39,3 +39,11 @@ test('message list rejects malformed records and oversized stores', () => {
   assert.equal(isValidMessageList([message({ room: 'bad room' })]), false);
   assert.equal(isValidMessageList(new Array(1001).fill(message())), false);
 });
+
+
+test('message list accepts legacy records without a room field', () => {
+  const legacy = message();
+  delete legacy.room;
+  assert.equal(isValidStoredMessage(legacy), true);
+  assert.equal(isValidMessageList([legacy]), true);
+});
