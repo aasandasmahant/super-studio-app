@@ -15,3 +15,6 @@ Tests have been committed but not executed in CI or Termux for this PR.
 
 ## Dependency and scope
 Draft PR depends on Step 2AD, 2AC, 2AB, 2AA, 2Z, and 2Y in order. Product Home Screen and Product Discovery are unchanged.
+
+## Inherited storage-lock limitation
+This step inherits the unresolved lock-release pathname race and directory/file TOCTOU limitation documented in Steps 2AC and 2AD. Timestamp consistency tests passing does not certify chat storage as production-ready.
