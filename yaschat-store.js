@@ -38,8 +38,27 @@ function escapeSafeText(raw) {
 }
 
 function validateAndBuildMessage(input) {
-  const payload = input && typeof input === "object" && !Array.isArray(input) ? input : {};
-  const rawText = String(payload.text || payload.message || "").trim();
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    return { ok: false, error: "INVALID_MESSAGE_PAYLOAD" };
+  }
+
+  const payload = input;
+  const allowedFields = new Set(["text", "message", "room"]);
+  if (Object.keys(payload).some((key) => !allowedFields.has(key))) {
+    return { ok: false, error: "UNSUPPORTED_MESSAGE_FIELD" };
+  }
+  if (Object.prototype.hasOwnProperty.call(payload, "text") &&
+      Object.prototype.hasOwnProperty.call(payload, "message")) {
+    return { ok: false, error: "AMBIGUOUS_MESSAGE_TEXT" };
+  }
+
+  const suppliedText = Object.prototype.hasOwnProperty.call(payload, "text")
+    ? payload.text
+    : payload.message;
+  if (typeof suppliedText !== "string") {
+    return { ok: false, error: "INVALID_MESSAGE_TEXT" };
+  }
+  const rawText = suppliedText.trim();
   if (!rawText) {
     return { ok: false, error: "EMPTY_MESSAGE" };
   }
@@ -47,9 +66,19 @@ function validateAndBuildMessage(input) {
     return { ok: false, error: "MESSAGE_TOO_LONG", maxChars: MAX_MESSAGE_CHARS };
   }
 
-  // Authentication is not wired into this public chat endpoint yet. Never trust a client-supplied display name.
+  let room = "general";
+  if (Object.prototype.hasOwnProperty.call(payload, "room")) {
+    if (typeof payload.room !== "string" ||
+        payload.room.length < 1 ||
+        payload.room.length > 32 ||
+        !/^[A-Za-z0-9_-]+$/.test(payload.room)) {
+      return { ok: false, error: "INVALID_CHAT_ROOM" };
+    }
+    room = payload.room;
+  }
+
+  // Public chat has no authenticated principal yet. Never accept a caller-controlled identity.
   const user = "Guest";
-  const room = escapeSafeText(payload.room || "general").slice(0, 32) || "general";
   const text = escapeSafeText(rawText);
 
   return {
