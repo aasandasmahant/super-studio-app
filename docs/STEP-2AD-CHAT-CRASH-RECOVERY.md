@@ -17,3 +17,6 @@
 
 ## Dependency
 Draft PR depends on Step 2AC, 2AB, 2AA, 2Z, and 2Y in order. Product Home Screen and Product Discovery are unchanged.
+
+## Remaining security limitation
+Lock token and inode checks reduce accidental ownership confusion, but checking ownership and then unlinking the lock by pathname is not an atomic compare-and-delete operation. A replacement race can remain between the check and unlink. Stale-lock auto-deletion is disabled; normal lock-release safety still needs an atomic/descriptor-relative design and concurrent-process integration tests. Do not treat this step as production-ready.
