@@ -100,10 +100,12 @@ function isValidStoredMessage(message) {
   if (typeof message.id !== "string" ||
       message.id.length > 64 ||
       !/^\d{1,16}_[a-f0-9]{6,32}$/.test(message.id)) return false;
-  if (typeof message.room !== "string" ||
-      message.room.length < 1 ||
-      message.room.length > 32 ||
-      !/^[A-Za-z0-9_-]+$/.test(message.room)) return false;
+  // Older stored messages may omit room; the history route treats them as "general".
+  if (Object.prototype.hasOwnProperty.call(message, "room") &&
+      (typeof message.room !== "string" ||
+       message.room.length < 1 ||
+       message.room.length > 32 ||
+       !/^[A-Za-z0-9_-]+$/.test(message.room))) return false;
   if (typeof message.user !== "string" ||
       message.user.length < 1 ||
       message.user.length > 64) return false;
@@ -111,8 +113,21 @@ function isValidStoredMessage(message) {
       message.text.length < 1 ||
       message.text.length > MAX_MESSAGE_CHARS * 6) return false;
   if (typeof message.createdAt !== "string" ||
-      message.createdAt.length > 40 ||
-      !Number.isFinite(Date.parse(message.createdAt))) return false;
+      message.createdAt.length > 40) return false;
+  const timestamp = Date.parse(message.createdAt);
+  if (!Number.isFinite(timestamp)) return false;
+  // Persist one canonical UTC representation to keep ordering and comparisons predictable.
+  if (new Date(timestamp).toISOString() !== message.createdAt) return false;
+  return true;
+}
+
+function isValidMessageList(messages) {
+  if (!Array.isArray(messages) || messages.length > 1000) return false;
+  const ids = new Set();
+  for (const message of messages) {
+    if (!isValidStoredMessage(message) || ids.has(message.id)) return false;
+    ids.add(message.id);
+  }
   return true;
 }
 
@@ -125,8 +140,7 @@ function loadMessages() {
     throw storeError();
   }
   if (!data || typeof data !== "object" || Array.isArray(data) ||
-      !Array.isArray(data.messages) || data.messages.length > 1000 ||
-      data.messages.some((message) => !isValidStoredMessage(message))) {
+      !isValidMessageList(data.messages)) {
     throw storeError();
   }
   return data.messages;
@@ -136,7 +150,7 @@ function saveMessages(messages) {
   ensureStore();
   if (!Array.isArray(messages)) throw storeError();
   const safeList = messages.slice(-1000);
-  if (safeList.some((message) => !isValidStoredMessage(message))) throw storeError();
+  if (!isValidMessageList(safeList)) throw storeError();
   const tempFile = path.join(
     STORE_DIR,
     `.yaschat-messages.${process.pid}.${crypto.randomBytes(8).toString("hex")}.tmp`
@@ -176,6 +190,7 @@ function getStorageStatus() {
 module.exports = {
   validateAndBuildMessage,
   isValidStoredMessage,
+  isValidMessageList,
   loadMessages,
   saveMessages,
   getStorageStatus
