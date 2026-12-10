@@ -23,7 +23,7 @@ test('chat message writes use unique temporary files and atomic rename', () => {
 
 test('corrupt or invalid message store fails closed instead of returning an empty list', () => {
   assert.match(store, /catch \{\s*throw storeError\(\);\s*\}/);
-  assert.match(store, /!Array\.isArray\(data\.messages\)/);
+  assert.match(store, /!isValidMessageList\(data\.messages\)/);
   assert.doesNotMatch(store, /catch \{\s*return \[\];\s*\}/);
 });
 
