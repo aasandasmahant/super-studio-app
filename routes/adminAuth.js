@@ -241,7 +241,7 @@ router.post('/login/verify-otp', (req, res) => {
   res.json({
     ok: true,
     sessionId: session.sessionId,
-    token: session.token,
+    token,
     role: session.role,
     email: session.email,
     loggedInAt: session.loggedInAt
@@ -289,7 +289,8 @@ function requireOwner(req, res, next) {
   const session = (state.sessions || []).find((item) => {
     if (!item || item.active === false || item.revoked || item.role !== "owner") return false;
     if (!/^[a-f0-9]{64}$/i.test(item.tokenHash || "")) return false;
-    if (!item.expiresAt || new Date(item.expiresAt).getTime() <= now) {
+    const expiresAtMs = typeof item.expiresAt === "string" ? Date.parse(item.expiresAt) : NaN;
+    if (!Number.isFinite(expiresAtMs) || expiresAtMs <= now) {
       item.active = false;
       item.revoked = true;
       return false;
