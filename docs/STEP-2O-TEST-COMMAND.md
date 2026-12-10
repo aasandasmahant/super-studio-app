@@ -4,7 +4,7 @@
 This step makes the existing Node.js regression suite discoverable through the standard npm workflow. It does not activate or mount privileged routes.
 
 ## Changes
-- Added `npm test` using Node's built-in test runner: `node --test tests/*.test.js`.
+- Added `npm test` using Node's built-in test runner: `node --test` (automatic discovery across the repository's test directories).
 - Updated the Step 2N regression assertion to require the new test command.
 
 ## Safety holds preserved
