@@ -48,3 +48,19 @@ test('bootstrap rejects weak passwords and malformed email addresses', () => {
     email: 'owner@example.com', password: 'short',
     confirmation: 'CREATE_FIRST_OWNER' }), /OWNER_PASSWORD_MUST_BE_14_TO_128_CHARACTERS/);
 });
+
+test('offline CLI uses an exclusive lock before loading persistent admin state', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const cli = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'bootstrap-owner.js'), 'utf8');
+  assert.match(cli, /fs\.openSync\(lockPath, 'wx'/);
+  assert.ok(cli.indexOf("fs.openSync(lockPath, 'wx'") < cli.indexOf("require('../security/admin-state-store')"));
+  assert.match(cli, /OWNER_BOOTSTRAP_ALREADY_RUNNING_OR_LOCKED/);
+});
+
+test('offline bootstrap CLI is not mounted as an HTTP route', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const server = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+  assert.doesNotMatch(server, /bootstrap-owner/);
+});
