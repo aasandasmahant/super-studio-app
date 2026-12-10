@@ -32,7 +32,7 @@ function validateObjectBody(options = {}) {
     const method = String(req.method || '').toUpperCase();
     if (method === 'GET' || method === 'HEAD') return next();
     const contentType = String(req.headers && req.headers['content-type'] || '').toLowerCase();
-    if (!contentType.startsWith('application/json')) return res.status(415).json({ ok: false, code: 'JSON_REQUIRED' });
+    if (contentType.split(';', 1)[0].trim() !== 'application/json') return res.status(415).json({ ok: false, code: 'JSON_REQUIRED' });
     const body = req.body;
     if (!body || typeof body !== 'object' || Array.isArray(body) || Object.getPrototypeOf(body) !== Object.prototype) {
       return res.status(400).json({ ok: false, code: 'INVALID_BODY' });
