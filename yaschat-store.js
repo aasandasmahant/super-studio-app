@@ -152,10 +152,29 @@ function isStaleStoreLock(mtimeMs, now = Date.now()) {
   return Number.isFinite(mtimeMs) && now - mtimeMs > STORE_LOCK_STALE_MS;
 }
 
+function ownsStoreLock(lockFd, token) {
+  try {
+    const fdStat = fs.fstatSync(lockFd);
+    const pathStat = fs.lstatSync(STORE_LOCK_FILE);
+    if (!isSafeRegularFileStat(pathStat) ||
+        fdStat.dev !== pathStat.dev ||
+        fdStat.ino !== pathStat.ino ||
+        fdStat.size > 1024) return false;
+    const buffer = Buffer.alloc(fdStat.size);
+    const bytesRead = fs.readSync(lockFd, buffer, 0, buffer.length, 0);
+    if (bytesRead !== buffer.length) return false;
+    const lockData = JSON.parse(buffer.toString("utf8"));
+    return Boolean(lockData && lockData.token === token);
+  } catch {
+    return false;
+  }
+}
+
 function appendMessage(message) {
   if (!isValidStoredMessage(message)) throw storeError();
   ensureStore();
   let lockFd;
+  const lockToken = crypto.randomBytes(16).toString("hex");
   try {
     try {
       lockFd = fs.openSync(STORE_LOCK_FILE, "wx", 0o600);
@@ -180,18 +199,35 @@ function appendMessage(message) {
         lockFd = fs.openSync(STORE_LOCK_FILE, "wx", 0o600);
       }
     }
-    fs.writeFileSync(lockFd, JSON.stringify({ pid: process.pid, createdAt: Date.now() }), "utf8");
+    fs.writeFileSync(lockFd, JSON.stringify({
+      pid: process.pid,
+      createdAt: Date.now(),
+      token: lockToken
+    }), "utf8");
     fs.fsyncSync(lockFd);
+    if (!ownsStoreLock(lockFd, lockToken)) {
+      const lost = new Error("CHAT_STORE_LOCK_LOST");
+      lost.code = "CHAT_STORE_LOCK_LOST";
+      throw lost;
+    }
     const messages = loadMessages();
     messages.push(message);
+    if (!ownsStoreLock(lockFd, lockToken)) {
+      const lost = new Error("CHAT_STORE_LOCK_LOST");
+      lost.code = "CHAT_STORE_LOCK_LOST";
+      throw lost;
+    }
     return saveMessages(messages);
   } catch (error) {
-    if (error && error.code === "CHAT_STORE_BUSY") throw error;
+    if (error && (error.code === "CHAT_STORE_BUSY" || error.code === "CHAT_STORE_LOCK_LOST")) throw error;
     throw storeError();
   } finally {
     if (lockFd !== undefined) {
+      const stillOwned = ownsStoreLock(lockFd, lockToken);
       try { fs.closeSync(lockFd); } catch {}
-      try { fs.unlinkSync(STORE_LOCK_FILE); } catch {}
+      if (stillOwned) {
+        try { fs.unlinkSync(STORE_LOCK_FILE); } catch {}
+      }
     }
   }
 }
@@ -257,6 +293,7 @@ module.exports = {
   isValidStoredMessage,
   isValidMessageList,
   isStaleStoreLock,
+  ownsStoreLock,
   isSafeDirectoryStat,
   isSafeRegularFileStat,
   appendMessage,
