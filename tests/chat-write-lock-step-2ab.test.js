@@ -10,7 +10,7 @@ test('store lock is not stale within the recovery window', () => {
   assert.equal(isStaleStoreLock(now - 30000, now), false);
 });
 
-test('store lock becomes stale only after the recovery window', () => {
+test('stale lock age is classified for diagnostics, not automatic deletion', () => {
   const now = 100000;
   assert.equal(isStaleStoreLock(now - 30001, now), true);
 });
