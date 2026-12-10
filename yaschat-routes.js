@@ -2,7 +2,7 @@ const { allowMessageBurst } = require("./yaschat-live");
 const {
   validateAndBuildMessage,
   loadMessages,
-  saveMessages
+  appendMessage
 } = require("./yaschat-store");
 
 function sendJson(res, statusCode, payload) {
@@ -174,9 +174,7 @@ async function handleChatApi(req, res) {
         return true;
       }
 
-      const existing = loadMessages();
-      existing.push(built.message);
-      const saved = saveMessages(existing);
+      const saved = appendMessage(built.message);
 
       sendJson(res, 201, {
         ok: true,
@@ -187,9 +185,10 @@ async function handleChatApi(req, res) {
     } catch (err) {
       const status = err && err.message === "PAYLOAD_TOO_LARGE" ? 413
         : err && err.message === "UNSUPPORTED_MEDIA_TYPE" ? 415
-        : err && err.code === "CHAT_STORE_UNAVAILABLE" ? 503
+        : err && (err.code === "CHAT_STORE_UNAVAILABLE" || err.code === "CHAT_STORE_BUSY") ? 503
         : 400;
-      const errorCode = status === 503 ? "CHAT_STORE_UNAVAILABLE" : (err.message || "BAD_REQUEST");
+      const errorCode = err && err.code === "CHAT_STORE_BUSY" ? "CHAT_STORE_BUSY"
+        : status === 503 ? "CHAT_STORE_UNAVAILABLE" : (err.message || "BAD_REQUEST");
       sendJson(res, status, { ok: false, error: errorCode });
       return true;
     }
