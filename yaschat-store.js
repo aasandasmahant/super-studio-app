@@ -14,8 +14,21 @@ function storeError() {
   return error;
 }
 
+function isSafeDirectoryStat(stats) {
+  return Boolean(stats && stats.isDirectory() && !stats.isSymbolicLink());
+}
+
+function isSafeRegularFileStat(stats) {
+  return Boolean(stats && stats.isFile() && !stats.isSymbolicLink());
+}
+
 function ensureStore() {
   fs.mkdirSync(STORE_DIR, { recursive: true, mode: 0o700 });
+  let dirStat;
+  try { dirStat = fs.lstatSync(STORE_DIR); } catch { throw storeError(); }
+  if (!isSafeDirectoryStat(dirStat)) throw storeError();
+  try { fs.chmodSync(STORE_DIR, 0o700); } catch { throw storeError(); }
+
   try {
     const fd = fs.openSync(STORE_FILE, "wx", 0o600);
     try {
@@ -26,6 +39,10 @@ function ensureStore() {
     }
   } catch (error) {
     if (!error || error.code !== "EEXIST") throw storeError();
+    let fileStat;
+    try { fileStat = fs.lstatSync(STORE_FILE); } catch { throw storeError(); }
+    if (!isSafeRegularFileStat(fileStat)) throw storeError();
+    try { fs.chmodSync(STORE_FILE, 0o600); } catch { throw storeError(); }
   }
 }
 
@@ -145,7 +162,7 @@ function appendMessage(message) {
     } catch (error) {
       if (!error || error.code !== "EEXIST") throw error;
       let lockStat;
-      try { lockStat = fs.statSync(STORE_LOCK_FILE); } catch (statError) {
+      try { lockStat = fs.lstatSync(STORE_LOCK_FILE); } catch (statError) {
         if (statError && statError.code === "ENOENT") {
           lockFd = fs.openSync(STORE_LOCK_FILE, "wx", 0o600);
         } else {
@@ -153,6 +170,7 @@ function appendMessage(message) {
         }
       }
       if (lockFd === undefined) {
+        if (!isSafeRegularFileStat(lockStat)) throw storeError();
         if (!isStaleStoreLock(lockStat.mtimeMs)) {
           const busy = new Error("CHAT_STORE_BUSY");
           busy.code = "CHAT_STORE_BUSY";
@@ -239,6 +257,8 @@ module.exports = {
   isValidStoredMessage,
   isValidMessageList,
   isStaleStoreLock,
+  isSafeDirectoryStat,
+  isSafeRegularFileStat,
   appendMessage,
   loadMessages,
   saveMessages,
