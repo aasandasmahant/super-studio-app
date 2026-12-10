@@ -84,16 +84,20 @@ async function handleChatApi(req, res) {
   if (req.method === "GET") {
     const room = String(urlObj.searchParams.get("room") || "general").trim().slice(0, 32) || "general";
     const limit = Math.min(Math.max(Number(urlObj.searchParams.get("limit")) || 50, 1), 200);
-    const messages = loadMessages()
-      .filter((m) => (m.room || "general") === room)
-      .slice(-limit);
+    try {
+      const messages = loadMessages()
+        .filter((m) => (m.room || "general") === room)
+        .slice(-limit);
 
-    sendJson(res, 200, {
-      ok: true,
-      room,
-      count: messages.length,
-      messages
-    });
+      sendJson(res, 200, {
+        ok: true,
+        room,
+        count: messages.length,
+        messages
+      });
+    } catch {
+      sendJson(res, 503, { ok: false, error: "CHAT_STORE_UNAVAILABLE" });
+    }
     return true;
   }
 
@@ -118,8 +122,12 @@ async function handleChatApi(req, res) {
       });
       return true;
     } catch (err) {
-      const status = err && err.message === "PAYLOAD_TOO_LARGE" ? 413 : (err && err.message === "UNSUPPORTED_MEDIA_TYPE" ? 415 : 400);
-      sendJson(res, status, { ok: false, error: err.message || "BAD_REQUEST" });
+      const status = err && err.message === "PAYLOAD_TOO_LARGE" ? 413
+        : err && err.message === "UNSUPPORTED_MEDIA_TYPE" ? 415
+        : err && err.code === "CHAT_STORE_UNAVAILABLE" ? 503
+        : 400;
+      const errorCode = status === 503 ? "CHAT_STORE_UNAVAILABLE" : (err.message || "BAD_REQUEST");
+      sendJson(res, status, { ok: false, error: errorCode });
       return true;
     }
   }
