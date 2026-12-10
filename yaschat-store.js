@@ -5,6 +5,8 @@ const crypto = require("crypto");
 const MAX_MESSAGE_CHARS = 500;
 const STORE_DIR = path.join(__dirname, "data");
 const STORE_FILE = path.join(STORE_DIR, "yaschat-messages.json");
+const STORE_LOCK_FILE = path.join(STORE_DIR, ".yaschat-messages.lock");
+const STORE_LOCK_STALE_MS = 30000;
 
 function storeError() {
   const error = new Error("CHAT_STORE_UNAVAILABLE");
@@ -129,6 +131,53 @@ function isValidMessageList(messages) {
   return true;
 }
 
+function isStaleStoreLock(mtimeMs, now = Date.now()) {
+  return Number.isFinite(mtimeMs) && now - mtimeMs > STORE_LOCK_STALE_MS;
+}
+
+function appendMessage(message) {
+  if (!isValidStoredMessage(message)) throw storeError();
+  ensureStore();
+  let lockFd;
+  try {
+    try {
+      lockFd = fs.openSync(STORE_LOCK_FILE, "wx", 0o600);
+    } catch (error) {
+      if (!error || error.code !== "EEXIST") throw error;
+      let lockStat;
+      try { lockStat = fs.statSync(STORE_LOCK_FILE); } catch (statError) {
+        if (statError && statError.code === "ENOENT") {
+          lockFd = fs.openSync(STORE_LOCK_FILE, "wx", 0o600);
+        } else {
+          throw statError;
+        }
+      }
+      if (lockFd === undefined) {
+        if (!isStaleStoreLock(lockStat.mtimeMs)) {
+          const busy = new Error("CHAT_STORE_BUSY");
+          busy.code = "CHAT_STORE_BUSY";
+          throw busy;
+        }
+        try { fs.unlinkSync(STORE_LOCK_FILE); } catch {}
+        lockFd = fs.openSync(STORE_LOCK_FILE, "wx", 0o600);
+      }
+    }
+    fs.writeFileSync(lockFd, JSON.stringify({ pid: process.pid, createdAt: Date.now() }), "utf8");
+    fs.fsyncSync(lockFd);
+    const messages = loadMessages();
+    messages.push(message);
+    return saveMessages(messages);
+  } catch (error) {
+    if (error && error.code === "CHAT_STORE_BUSY") throw error;
+    throw storeError();
+  } finally {
+    if (lockFd !== undefined) {
+      try { fs.closeSync(lockFd); } catch {}
+      try { fs.unlinkSync(STORE_LOCK_FILE); } catch {}
+    }
+  }
+}
+
 function loadMessages() {
   ensureStore();
   let data;
@@ -189,6 +238,8 @@ module.exports = {
   validateAndBuildMessage,
   isValidStoredMessage,
   isValidMessageList,
+  isStaleStoreLock,
+  appendMessage,
   loadMessages,
   saveMessages,
   getStorageStatus
