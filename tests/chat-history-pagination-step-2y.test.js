@@ -39,3 +39,13 @@ test('chat history page-size defaults and maximum remain bounded', () => {
   assert.equal(MAX_HISTORY_LIMIT, 100);
   assert.equal(paginateChatMessages(messages, 'general', MAX_HISTORY_LIMIT, null).count, 7);
 });
+
+
+test('chat history keeps legacy messages without a room in the general room', () => {
+  const legacyMessages = [
+    { id: '2000_abcdef', text: 'legacy-default-room' },
+    { id: '2001_abcdef', room: 'support', text: 'support-only' }
+  ];
+  const page = paginateChatMessages(legacyMessages, 'general', 10, null);
+  assert.deepEqual(page.messages.map(x => x.text), ['legacy-default-room']);
+});
