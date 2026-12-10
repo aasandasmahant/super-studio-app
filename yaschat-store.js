@@ -93,6 +93,29 @@ function validateAndBuildMessage(input) {
   };
 }
 
+function isValidStoredMessage(message) {
+  if (!message || typeof message !== "object" || Array.isArray(message)) return false;
+  const allowed = new Set(["id", "room", "user", "text", "createdAt"]);
+  if (Object.keys(message).some((key) => !allowed.has(key))) return false;
+  if (typeof message.id !== "string" ||
+      message.id.length > 64 ||
+      !/^\\d{1,16}_[a-f0-9]{6,32}$/.test(message.id)) return false;
+  if (typeof message.room !== "string" ||
+      message.room.length < 1 ||
+      message.room.length > 32 ||
+      !/^[A-Za-z0-9_-]+$/.test(message.room)) return false;
+  if (typeof message.user !== "string" ||
+      message.user.length < 1 ||
+      message.user.length > 64) return false;
+  if (typeof message.text !== "string" ||
+      message.text.length < 1 ||
+      message.text.length > MAX_MESSAGE_CHARS * 6) return false;
+  if (typeof message.createdAt !== "string" ||
+      message.createdAt.length > 40 ||
+      !Number.isFinite(Date.parse(message.createdAt))) return false;
+  return true;
+}
+
 function loadMessages() {
   ensureStore();
   let data;
