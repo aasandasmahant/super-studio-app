@@ -153,13 +153,13 @@ function appendMessage(message) {
         }
       }
       if (lockFd === undefined) {
-        if (!isStaleStoreLock(lockStat.mtimeMs)) {
-          const busy = new Error("CHAT_STORE_BUSY");
-          busy.code = "CHAT_STORE_BUSY";
-          throw busy;
-        }
-        try { fs.unlinkSync(STORE_LOCK_FILE); } catch {}
-        lockFd = fs.openSync(STORE_LOCK_FILE, "wx", 0o600);
+        // Fail closed for every existing lock, including stale-looking locks.
+        // Unlinking by pathname is racy: another process may replace the lock
+        // between stat and unlink, allowing two writers into the critical section.
+        if (!isSafeRegularFileStat(lockStat)) throw storeError();
+        const busy = new Error("CHAT_STORE_BUSY");
+        busy.code = "CHAT_STORE_BUSY";
+        throw busy;
       }
     }
     fs.writeFileSync(lockFd, JSON.stringify({ pid: process.pid, createdAt: Date.now() }), "utf8");
