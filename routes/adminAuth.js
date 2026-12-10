@@ -9,9 +9,9 @@ function getPersistentAdminState() {
 
 const router = express.Router();
 
-// SECURITY HOLD: staff provisioning is not owner-authenticated, state is in-memory,
-// and SMTP delivery is not configured. Disable this entire router rather than
-// exposing OTP previews or unauthenticated staff/session management.
+// SECURITY HOLD: this Express router is not mounted by the native HTTP server,
+// initial owner provisioning is not configured, and real OTP email delivery is absent.
+// Keep every route disabled until deployment wiring and bootstrap are independently secured.
 router.use((req, res) => res.status(503).json({
   ok: false,
   code: 'ADMIN_AUTH_NOT_CONFIGURED',
