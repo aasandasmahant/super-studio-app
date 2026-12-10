@@ -79,7 +79,7 @@ function saveData() {
     const currentContents = fs.existsSync(dataFile) ? fs.readFileSync(dataFile, 'utf8') : null;
     const currentFingerprint = currentContents === null ? null : fingerprint(currentContents);
     if (currentFingerprint !== lastPersistedFingerprint) {
-      throw new Error('ADMIN_STATE_CONCURRENT_MODIFICATION: reload the admin state before retrying this write.');
+      throw new Error('ADMIN_STATE_CONCURRENT_MODIFICATION: this process has stale admin state; restart it before retrying.');
     }
 
     const json = JSON.stringify(rootState, null, 2);
