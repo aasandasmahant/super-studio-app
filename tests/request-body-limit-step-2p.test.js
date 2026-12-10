@@ -15,7 +15,7 @@ test('native HTTP request bodies have a fixed 64 KiB maximum', () => {
 
 test('oversized request streams are stopped and rejected with HTTP 413', () => {
   assert.match(source, /fail\("BODY_TOO_LARGE"/);
-  assert.match(source, /req\.pause\(\)/);
+  assert.match(source, /req\.resume\(\)/);
   assert.match(source, /error\.code === "BODY_TOO_LARGE"/);
   assert.match(source, /tooLarge \? 413 : 400/);
   assert.match(source, /REQUEST_BODY_TOO_LARGE/);
