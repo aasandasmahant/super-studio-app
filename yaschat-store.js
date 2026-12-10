@@ -152,6 +152,18 @@ function isStaleStoreLock(mtimeMs, now = Date.now()) {
   return Number.isFinite(mtimeMs) && now - mtimeMs > STORE_LOCK_STALE_MS;
 }
 
+function isValidLockRecord(lockData, token) {
+  return Boolean(lockData &&
+    typeof lockData === "object" &&
+    !Array.isArray(lockData) &&
+    lockData.token === token &&
+    /^[a-f0-9]{32}$/.test(lockData.token) &&
+    Number.isSafeInteger(lockData.pid) &&
+    lockData.pid > 0 &&
+    Number.isSafeInteger(lockData.createdAt) &&
+    lockData.createdAt > 0);
+}
+
 function ownsStoreLock(lockFd, token) {
   try {
     const fdStat = fs.fstatSync(lockFd);
@@ -164,7 +176,7 @@ function ownsStoreLock(lockFd, token) {
     const bytesRead = fs.readSync(lockFd, buffer, 0, buffer.length, 0);
     if (bytesRead !== buffer.length) return false;
     const lockData = JSON.parse(buffer.toString("utf8"));
-    return Boolean(lockData && lockData.token === token);
+    return isValidLockRecord(lockData, token);
   } catch {
     return false;
   }
@@ -294,6 +306,7 @@ module.exports = {
   isValidMessageList,
   isStaleStoreLock,
   ownsStoreLock,
+  isValidLockRecord,
   isSafeDirectoryStat,
   isSafeRegularFileStat,
   appendMessage,
