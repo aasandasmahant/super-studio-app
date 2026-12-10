@@ -65,7 +65,7 @@ test('admin state store is file-backed and explicitly not a transactional databa
   assert.doesNotMatch(store, /mongodb|mongoose|BEGIN TRANSACTION/i);
 });
 
-test('package scripts expose the standard Node.js test command', () => {
+test('package scripts use Node test discovery across test directories', () => {
   const pkg = JSON.parse(read('package.json'));
-  assert.equal(pkg.scripts && pkg.scripts.test, 'node --test tests/*.test.js');
+  assert.equal(pkg.scripts && pkg.scripts.test, 'node --test');
 });
