@@ -1,4 +1,3 @@
-const { registerChatRoutes } = require("./chat-module");
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -178,7 +177,8 @@ server.listen(PORT, "0.0.0.0", () => {
   console.log("Running on http://0.0.0.0:" + PORT);
 });
 
-if (typeof app !== "undefined") registerChatRoutes(app);
+// This entrypoint is a native Node.js HTTP server, not an Express app.
+// Express routers in ./routes are intentionally not mounted here; keep privileged APIs unavailable.
 
 
 /* YAS_CHAT_CRASH_GUARD_START */
