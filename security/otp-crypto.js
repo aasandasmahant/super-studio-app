@@ -17,7 +17,7 @@ function isOtpPepperConfigured(value = process.env.ADMIN_OTP_PEPPER) {
 
 function hashOtp(challengeId, otp, pepper) {
   const key = getPepper(pepper);
-  if (typeof challengeId !== 'string' || !challengeId || typeof otp !== 'string' || !/^\\d{6}$/.test(otp)) {
+  if (typeof challengeId !== 'string' || !challengeId || typeof otp !== 'string' || !/^\d{6}$/.test(otp)) {
     throw new Error('INVALID_OTP_INPUT');
   }
   return crypto.createHmac('sha256', key)
@@ -28,7 +28,7 @@ function hashOtp(challengeId, otp, pepper) {
 }
 
 function verifyOtp(challengeId, otp, storedHash, pepper) {
-  if (!/^[a-f0-9]{64}$/i.test(storedHash || '') || typeof otp !== 'string' || !/^\\d{6}$/.test(otp)) {
+  if (!/^[a-f0-9]{64}$/i.test(storedHash || '') || typeof otp !== 'string' || !/^\d{6}$/.test(otp)) {
     return false;
   }
   let supplied;
