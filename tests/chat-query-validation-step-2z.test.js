@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { validateHistoryQuery } = require('../yaschat-routes');
+const { validateHistoryQuery, paginateChatMessages } = require('../yaschat-routes');
 
 test('history query accepts supported single-valued parameters', () => {
   const result = validateHistoryQuery(new URLSearchParams('room=general&limit=25&before=1234_abcdef'));
@@ -45,4 +45,14 @@ test('history query rejects invalid room, limit, and cursor values', () => {
   assert.equal(validateHistoryQuery(new URLSearchParams('room=bad%20room')).error, 'INVALID_CHAT_ROOM');
   assert.equal(validateHistoryQuery(new URLSearchParams('limit=0')).error, 'INVALID_CHAT_LIMIT');
   assert.equal(validateHistoryQuery(new URLSearchParams('before=not-a-cursor')).error, 'INVALID_CHAT_CURSOR');
+});
+
+
+test('pagination preserves legacy messages without a room in the general room', () => {
+  const messages = [
+    { id: '2000_abcdef', text: 'legacy-default-room' },
+    { id: '2001_abcdef', room: 'support', text: 'support-only' }
+  ];
+  const page = paginateChatMessages(messages, 'general', 10, null);
+  assert.deepEqual(page.messages.map(message => message.text), ['legacy-default-room']);
 });
