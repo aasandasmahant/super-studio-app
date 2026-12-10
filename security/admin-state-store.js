@@ -62,8 +62,18 @@ function saveData() {
   if (saveInProgress) return;
   saveInProgress = true;
   let tempFile = null;
+  let lockFd;
+  const lockFile = path.join(storageDir, 'admin-auth-state.write.lock');
   try {
     ensureStorage();
+    try {
+      lockFd = fs.openSync(lockFile, 'wx', 0o600);
+    } catch (error) {
+      if (error && error.code === 'EEXIST') {
+        throw new Error('ADMIN_STATE_WRITE_LOCKED: another process is writing admin state. Retry after it completes.');
+      }
+      throw error;
+    }
 
     // Fail closed instead of silently overwriting updates made by another process.
     const currentContents = fs.existsSync(dataFile) ? fs.readFileSync(dataFile, 'utf8') : null;
@@ -94,6 +104,10 @@ function saveData() {
   } finally {
     if (tempFile) {
       try { fs.unlinkSync(tempFile); } catch (_) {}
+    }
+    if (lockFd !== undefined) {
+      try { fs.closeSync(lockFd); } catch (_) {}
+      try { fs.unlinkSync(lockFile); } catch (_) {}
     }
     saveInProgress = false;
   }
