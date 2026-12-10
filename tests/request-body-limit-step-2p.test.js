@@ -24,7 +24,7 @@ test('oversized request streams are stopped and rejected with HTTP 413', () => {
 });
 
 test('malformed JSON and non-object JSON bodies fail closed', () => {
-  assert.match(source, /JSON\.parse\(raw\)/);
+  assert.match(source, /JSON\.parse\(Buffer\.concat\(chunks, receivedBytes\)\.toString\("utf8"\)\)/);
   assert.match(source, /!parsed \|\| typeof parsed !== "object" \|\| Array\.isArray\(parsed\)/);
   assert.match(source, /INVALID_REQUEST_BODY/);
   assert.doesNotMatch(source, /catch \{ resolve\(\{ raw \}\); \}/);
