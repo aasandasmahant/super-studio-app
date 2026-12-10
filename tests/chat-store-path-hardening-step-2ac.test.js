@@ -19,3 +19,11 @@ test('filesystem validators fail closed on missing stat data', () => {
   assert.equal(isSafeDirectoryStat(null), false);
   assert.equal(isSafeRegularFileStat(undefined), false);
 });
+
+test('stale-looking lock files are never unlinked automatically', () => {
+  const source = fs.readFileSync(require.resolve('../yaschat-store'), 'utf8');
+  assert.doesNotMatch(
+    source,
+    /isStaleStoreLock\(lockStat\.mtimeMs\)[\s\S]{0,300}unlinkSync\(STORE_LOCK_FILE\)/
+  );
+});
