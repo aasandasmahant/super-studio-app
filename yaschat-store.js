@@ -99,15 +99,16 @@ function validateAndBuildMessage(input) {
   // Public chat has no authenticated principal yet. Never accept a caller-controlled identity.
   const user = "Guest";
   const text = escapeSafeText(rawText);
+  const createdAtMs = Date.now();
 
   return {
     ok: true,
     message: {
-      id: `${Date.now()}_${crypto.randomBytes(3).toString("hex")}`,
+      id: `${createdAtMs}_${crypto.randomBytes(3).toString("hex")}`,
       room,
       user,
       text,
-      createdAt: new Date().toISOString()
+      createdAt: new Date(createdAtMs).toISOString()
     }
   };
 }
