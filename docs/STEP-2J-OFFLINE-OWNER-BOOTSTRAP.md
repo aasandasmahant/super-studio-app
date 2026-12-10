@@ -15,7 +15,7 @@
 
 ## Offline-only usage
 
-Run from a trusted deployment shell with `ADMIN_BOOTSTRAP_CONFIRM`, `ADMIN_OWNER_NAME`, `ADMIN_OWNER_EMAIL`, and `ADMIN_OWNER_PASSWORD` set in the process environment. Do not put secrets in Git, shell history, URLs, source files, or screenshots. Remove the variables from the deployment configuration after the one-time operation.
+Run `node scripts/bootstrap-owner.js` from a trusted deployment shell with `ADMIN_BOOTSTRAP_CONFIRM`, `ADMIN_OWNER_NAME`, `ADMIN_OWNER_EMAIL`, and `ADMIN_OWNER_PASSWORD` injected into the process environment by a secure secret mechanism. Do not put secrets in Git, shell history, URLs, source files, or screenshots. Remove the variables from the deployment configuration after the one-time operation.
 
 The marker `storage/admin-owner-bootstrap.lock` is intentionally retained after success. If bootstrap fails or the process crashes, inspect the admin state and confirm no bootstrap process is active before an operator removes the marker. Never automatically delete this lock by pathname.
 
