@@ -19,7 +19,7 @@ const DEFAULT_HISTORY_LIMIT = 50;
 const MAX_HISTORY_LIMIT = 100;
 
 function paginateChatMessages(allMessages, room, limit, before) {
-  const roomMessages = allMessages.filter((message) => message.room === room);
+  const roomMessages = allMessages.filter((message) => (message.room || "general") === room);
   let end = roomMessages.length;
   if (before) {
     const cursorIndex = roomMessages.findIndex((message) => message.id === before);
@@ -117,7 +117,7 @@ async function handleChatApi(req, res) {
     }
     const limit = Math.min(parsedLimit, MAX_HISTORY_LIMIT);
     const before = urlObj.searchParams.get("before");
-    if (before !== null && (before.length > 64 || !/^\\d{1,16}_[a-f0-9]{6,32}$/.test(before))) {
+    if (before !== null && (before.length > 64 || !/^\d{1,16}_[a-f0-9]{6,32}$/.test(before))) {
       sendJson(res, 400, { ok: false, error: "INVALID_CHAT_CURSOR" });
       return true;
     }
