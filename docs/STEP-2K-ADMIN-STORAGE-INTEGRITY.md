@@ -10,7 +10,7 @@
 - Validate the shape of security-critical state collections during load; malformed JSON or collection types fail closed.
 
 ## Important limitation
-The exclusive lock is held only during each synchronous write. If a process crashes while holding it, an operator must verify that no writer remains and remove the stale lock file before retrying. This is conflict detection, not a multi-process transaction database. A concurrent write is rejected and the process must reload state before retrying. Existing callers do not yet implement automatic reload/retry. For high-traffic multi-instance production deployments, move admin state to a transactional database with unique constraints and transactions before enabling admin authentication.
+The exclusive lock is held only during each synchronous write. If a process crashes while holding it, an operator must verify that no writer remains and remove the stale lock file before retrying. This is conflict detection, not a multi-process transaction database. A concurrent write is rejected; because this module currently loads state once per process, restart the process to reload state before retrying. Existing callers do not yet implement automatic reload/retry. For high-traffic multi-instance production deployments, move admin state to a transactional database with unique constraints and transactions before enabling admin authentication.
 
 ## Preserved safety holds
 - Admin Express router remains globally disabled with HTTP 503.
