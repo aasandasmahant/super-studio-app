@@ -6,12 +6,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'routes', 'adminAuth.js'), 'utf8');
+const otpCrypto = fs.readFileSync(path.join(__dirname, '..', 'security', 'otp-crypto.js'), 'utf8');
 
-test('OTP persistence stores a challenge-bound hash rather than the plaintext code', () => {
-  assert.match(source, /function hashOtp\(challengeId, otp\)/);
+test('OTP persistence stores a challenge-bound HMAC rather than the plaintext code', () => {
+  assert.match(source, /const \{ hashOtp, verifyOtp, isOtpPepperConfigured \} = require\('\.\.\/security\/otp-crypto'\)/);
   assert.match(source, /otpHash:\s*hashOtp\(challengeId, otp\)/);
   assert.doesNotMatch(source, /\n\s+otp,\s*\n\s+deviceInfo/);
-  assert.match(source, /crypto\.timingSafeEqual\(expected, supplied\)/);
+  assert.match(otpCrypto, /createHmac\('sha256', key\)/);
+  assert.match(otpCrypto, /timingSafeEqual\(expected, supplied\)/);
 });
 
 test('OTP verification enforces a finite expiry and rejects at the expiry boundary', () => {
