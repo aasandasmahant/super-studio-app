@@ -23,13 +23,13 @@ test('chat message writes use unique temporary files and atomic rename', () => {
 
 test('corrupt or invalid message store fails closed instead of returning an empty list', () => {
   assert.match(store, /catch \{\s*throw storeError\(\);\s*\}/);
-  assert.match(store, /!Array\.isArray\(data\.messages\)/);
+  assert.match(store, /!isValidMessageList\(data\.messages\)/);
   assert.doesNotMatch(store, /catch \{\s*return \[\];\s*\}/);
 });
 
 test('message storage failures return HTTP 503 for chat reads and writes', () => {
   assert.match(routes, /catch \{\s*sendJson\(res, 503, \{ ok: false, error: "CHAT_STORE_UNAVAILABLE" \}\);/);
-  assert.match(routes, /err\.code === "CHAT_STORE_UNAVAILABLE" \? 503/);
+  assert.match(routes, /err && \(err\.code === "CHAT_STORE_UNAVAILABLE" \|\| err\.code === "CHAT_STORE_BUSY"\) \? 503/);
 });
 
 test('chat message retention remains capped at 1000 records', () => {
