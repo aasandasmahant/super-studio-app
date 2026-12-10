@@ -6,6 +6,9 @@ const router = express.Router();
 // SECURITY HOLD: privileged route remains unavailable until owner auth, role checks, CSRF and audit logging are verified.
 router.use(require('../security/admin-api-guard'));
 
+// SECURITY HOLD: privileged route remains unavailable until owner auth, role checks, CSRF and audit logging are verified.
+router.use(require('../security/admin-api-guard'));
+
 router.get('/report', (req, res) => {
   const totalImpressions = adState.campaigns.reduce((sum, c) => sum + Number(c.impressions || 0), 0);
   const totalClicks = adState.campaigns.reduce((sum, c) => sum + Number(c.clicks || 0), 0);
