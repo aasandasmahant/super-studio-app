@@ -83,7 +83,7 @@ function cleanText(val, maxLen = 120) {
 const ALLOWED_ROLES = ['owner', 'chat', 'payment', 'support', 'product'];
 
 // Register or set staff user with verified email, name, role, and password
-router.post('/staff', (req, res) => {
+router.post('/staff', requireOwner, (req, res) => {
   const body = req.body || {};
   const name = cleanText(body.name, 80);
   const email = cleanText(body.email, 120).toLowerCase();
@@ -268,7 +268,7 @@ router.post('/login/verify-otp', (req, res) => {
 });
 
 // Owner Admin visibility: active sessions and login/security logs
-router.get('/monitor', (req, res) => {
+router.get('/monitor', requireOwner, (req, res) => {
   const st = getAuthState();
   res.json({
     ok: true,
@@ -284,7 +284,7 @@ router.get('/monitor', (req, res) => {
 });
 
 // Owner Admin can revoke/logout any session immediately
-router.post('/sessions/:sessionId/revoke', (req, res) => {
+router.post('/sessions/:sessionId/revoke', requireOwner, (req, res) => {
   const sessionId = cleanText(req.params.sessionId, 80);
   const st = getAuthState();
   const ses = st.sessions.find((s) => s.sessionId === sessionId);
