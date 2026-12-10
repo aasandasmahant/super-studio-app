@@ -170,14 +170,12 @@ function appendMessage(message) {
         }
       }
       if (lockFd === undefined) {
+        // Never unlink an existing lock by pathname. A competing writer can
+        // replace it between lstat and unlink, creating two simultaneous owners.
         if (!isSafeRegularFileStat(lockStat)) throw storeError();
-        if (!isStaleStoreLock(lockStat.mtimeMs)) {
-          const busy = new Error("CHAT_STORE_BUSY");
-          busy.code = "CHAT_STORE_BUSY";
-          throw busy;
-        }
-        try { fs.unlinkSync(STORE_LOCK_FILE); } catch {}
-        lockFd = fs.openSync(STORE_LOCK_FILE, "wx", 0o600);
+        const busy = new Error("CHAT_STORE_BUSY");
+        busy.code = "CHAT_STORE_BUSY";
+        throw busy;
       }
     }
     fs.writeFileSync(lockFd, JSON.stringify({ pid: process.pid, createdAt: Date.now() }), "utf8");
