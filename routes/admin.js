@@ -2,6 +2,12 @@ const express = require('express');
 const mongoose = require('mongoose');
 const router = express.Router();
 
+// SECURITY HOLD: privileged route remains unavailable until owner auth, role checks, CSRF and audit logging are verified.
+router.use(require('../security/admin-api-guard'));
+
+// SECURITY HOLD: privileged route remains unavailable until owner auth, role checks, CSRF and audit logging are verified.
+router.use(require('../security/admin-api-guard'));
+
 function checkAdmin(req, res, next) {
   const key = req.headers['x-admin-key'] || req.query.key || (req.body && req.body.key);
   const expected = process.env.ADMIN_KEY || 'ChangeMe123';

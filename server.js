@@ -142,17 +142,17 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (cleanUrl === "/api/paypal/payout" && req.method === "POST") {
-    const body = await readBody(req);
-    if (monetizationEngine && typeof monetizationEngine.requestPayPalPayout === "function") {
-      try {
-        const result = await monetizationEngine.requestPayPalPayout(body);
-        return sendJson(res, 200, { ok: true, result });
-      } catch (err) {
-        return sendJson(res, 400, { ok: false, error: err.message });
-      }
-    }
-    return sendJson(res, 501, { ok: false, error: "requestPayPalPayout not available" });
+    res.writeHead(503, {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store"
+    });
+    return res.end(JSON.stringify({
+      ok: false,
+      code: "ADMIN_API_AUTH_NOT_READY",
+      error: "Payouts are disabled until verified owner authentication, payment authorization, CSRF protection and audit logging are enabled."
+    }));
   }
+
 
   const relPath = cleanUrl === "/" ? "index.html" : cleanUrl.replace(/^\/+/, "");
   const filePath = path.resolve(pubDir, relPath);

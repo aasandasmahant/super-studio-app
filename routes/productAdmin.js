@@ -1,6 +1,12 @@
 const express = require('express');
 const router = express.Router();
 
+// SECURITY HOLD: privileged route remains unavailable until owner auth, role checks, CSRF and audit logging are verified.
+router.use(require('../security/admin-api-guard'));
+
+// SECURITY HOLD: privileged route remains unavailable until owner auth, role checks, CSRF and audit logging are verified.
+router.use(require('../security/admin-api-guard'));
+
 function getProductState() {
   if (typeof productState !== 'undefined' && productState && typeof productState === 'object') {
     if (!Array.isArray(productState.ads)) productState.ads = [];

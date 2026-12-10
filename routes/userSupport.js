@@ -3,6 +3,9 @@ const { userSupportState, createUser, createTicket, sendNotification } = require
 
 const router = express.Router();
 
+// SECURITY HOLD: privileged route remains unavailable until owner auth, role checks, CSRF and audit logging are verified.
+router.use(require('../security/admin-api-guard'));
+
 router.get('/summary', (req, res) => {
   res.json({
     ok: true,
