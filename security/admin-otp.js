@@ -16,7 +16,7 @@ function hashOtp(challengeId, otp) {
   if (typeof challengeId !== 'string' || !challengeId.trim()) {
     throw new TypeError('A challengeId is required.');
   }
-  if (typeof otp !== 'string' || !/^\\d{6}$/.test(otp)) {
+  if (typeof otp !== 'string' || !/^\d{6}$/.test(otp)) {
     throw new TypeError('OTP must be a six-digit string.');
   }
   return crypto.createHmac('sha256', getOtpPepper())
