@@ -185,9 +185,10 @@ async function handleChatApi(req, res) {
     } catch (err) {
       const status = err && err.message === "PAYLOAD_TOO_LARGE" ? 413
         : err && err.message === "UNSUPPORTED_MEDIA_TYPE" ? 415
-        : err && (err.code === "CHAT_STORE_UNAVAILABLE" || err.code === "CHAT_STORE_BUSY") ? 503
+        : err && (err.code === "CHAT_STORE_UNAVAILABLE" || err.code === "CHAT_STORE_BUSY" || err.code === "CHAT_STORE_LOCK_LOST") ? 503
         : 400;
       const errorCode = err && err.code === "CHAT_STORE_BUSY" ? "CHAT_STORE_BUSY"
+        : err && err.code === "CHAT_STORE_LOCK_LOST" ? "CHAT_STORE_LOCK_LOST"
         : status === 503 ? "CHAT_STORE_UNAVAILABLE" : (err.message || "BAD_REQUEST");
       sendJson(res, status, { ok: false, error: errorCode });
       return true;
