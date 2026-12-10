@@ -18,6 +18,39 @@ function sendJson(res, statusCode, payload) {
 const DEFAULT_HISTORY_LIMIT = 50;
 const MAX_HISTORY_LIMIT = 100;
 
+function validateHistoryQuery(searchParams) {
+  const allowed = new Set(["room", "limit", "before"]);
+  for (const key of searchParams.keys()) {
+    if (!allowed.has(key)) return { ok: false, error: "UNKNOWN_CHAT_QUERY_PARAMETER" };
+    if (searchParams.getAll(key).length !== 1) {
+      return { ok: false, error: "DUPLICATE_CHAT_QUERY_PARAMETER" };
+    }
+  }
+
+  const room = searchParams.get("room") || "general";
+  if (!/^[A-Za-z0-9_-]{1,32}$/.test(room)) {
+    return { ok: false, error: "INVALID_CHAT_ROOM" };
+  }
+
+  const rawLimit = searchParams.get("limit");
+  const parsedLimit = rawLimit === null ? DEFAULT_HISTORY_LIMIT : Number(rawLimit);
+  if (!Number.isInteger(parsedLimit) || parsedLimit < 1) {
+    return { ok: false, error: "INVALID_CHAT_LIMIT" };
+  }
+
+  const before = searchParams.get("before");
+  if (before !== null && (before.length > 64 || !/^[0-9]{1,16}_[a-f0-9]{6,32}$/.test(before))) {
+    return { ok: false, error: "INVALID_CHAT_CURSOR" };
+  }
+
+  return {
+    ok: true,
+    room,
+    limit: Math.min(parsedLimit, MAX_HISTORY_LIMIT),
+    before
+  };
+}
+
 function paginateChatMessages(allMessages, room, limit, before) {
   const roomMessages = allMessages.filter((message) => message.room === room);
   let end = roomMessages.length;
@@ -104,23 +137,12 @@ async function handleChatApi(req, res) {
   }
 
   if (req.method === "GET") {
-    const roomValue = urlObj.searchParams.get("room") || "general";
-    if (!/^[A-Za-z0-9_-]{1,32}$/.test(roomValue)) {
-      sendJson(res, 400, { ok: false, error: "INVALID_CHAT_ROOM" });
+    const query = validateHistoryQuery(urlObj.searchParams);
+    if (!query.ok) {
+      sendJson(res, 400, { ok: false, error: query.error });
       return true;
     }
-    const rawLimit = urlObj.searchParams.get("limit");
-    const parsedLimit = rawLimit === null ? DEFAULT_HISTORY_LIMIT : Number(rawLimit);
-    if (!Number.isInteger(parsedLimit) || parsedLimit < 1) {
-      sendJson(res, 400, { ok: false, error: "INVALID_CHAT_LIMIT" });
-      return true;
-    }
-    const limit = Math.min(parsedLimit, MAX_HISTORY_LIMIT);
-    const before = urlObj.searchParams.get("before");
-    if (before !== null && (before.length > 64 || !/^\\d{1,16}_[a-f0-9]{6,32}$/.test(before))) {
-      sendJson(res, 400, { ok: false, error: "INVALID_CHAT_CURSOR" });
-      return true;
-    }
+    const { room: roomValue, limit, before } = query;
     try {
       const page = paginateChatMessages(loadMessages(), roomValue, limit, before);
       if (!page.ok) {
@@ -177,7 +199,7 @@ async function handleChatApi(req, res) {
   return true;
 }
 
-module.exports = { handleChatApi, paginateChatMessages, DEFAULT_HISTORY_LIMIT, MAX_HISTORY_LIMIT };
+module.exports = { handleChatApi, paginateChatMessages, validateHistoryQuery, DEFAULT_HISTORY_LIMIT, MAX_HISTORY_LIMIT };
 
 /* YAS_RL_TOP_START */
 const __origModuleExports = module.exports;
