@@ -39,21 +39,15 @@ function verifyPassword(password, storedHash) {
 
 function getAuthState() {
   const st = getPersistentAdminState();
-  if (typeof adminAuthState !== 'undefined' && adminAuthState && typeof adminAuthState === 'object') {
-      if (!Array.isArray(adminAuthState.staff)) adminAuthState.staff = [];
-      if (!Array.isArray(adminAuthState.sessions)) adminAuthState.sessions = [];
-      if (!Array.isArray(adminAuthState.loginLogs)) adminAuthState.loginLogs = [];
-      if (!adminAuthState.pendingOtps || typeof adminAuthState.pendingOtps !== 'object') adminAuthState.pendingOtps = {};
-      if (!adminAuthState.attempts || typeof adminAuthState.attempts !== 'object') adminAuthState.attempts = {};
-  
-    }
-    return {
-      staff: [],
-      sessions: [],
-      loginLogs: [],
-      pendingOtps: {},
-      attempts: {}
-    };
+  if (!Array.isArray(st.staff)) st.staff = [];
+  if (!Array.isArray(st.sessions)) st.sessions = [];
+  if (!Array.isArray(st.loginLogs)) st.loginLogs = [];
+  if (!st.pendingOtps || typeof st.pendingOtps !== 'object' || Array.isArray(st.pendingOtps)) {
+    st.pendingOtps = {};
+  }
+  if (!st.attempts || typeof st.attempts !== 'object' || Array.isArray(st.attempts)) {
+    st.attempts = {};
+  }
   return st;
 }
 
@@ -224,19 +218,16 @@ router.post('/login/verify-otp', (req, res) => {
   const token = crypto.randomBytes(24).toString('hex');
   const session = {
     sessionId: 'ses_' + crypto.randomBytes(6).toString('hex'),
-    token,
+    tokenHash: hashSessionToken(token),
     userId: pending.userId,
     email: pending.email,
     role: pending.role,
     deviceInfo: pending.deviceInfo,
     active: true,
-    loggedInAt: new Date().toISOString()
+    createdAt: new Date().toISOString(),
+    loggedInAt: new Date().toISOString(),
+    expiresAt: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString()
   };
-  if (!session.createdAt) session.createdAt = new Date().toISOString();
-  session.expiresAt = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString();
-  if (session.token && !session.tokenHash) {
-    session.tokenHash = hashSessionToken(session.token);
-  }
   st.sessions.unshift(session);
 
   recordLog(st, {
