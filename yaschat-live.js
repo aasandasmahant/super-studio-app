@@ -154,6 +154,7 @@ function handleChatLive(req, res) {
 module.exports = {
   allowMessageBurst,
   pushLiveEvent,
+  buildLiveEventFrame,
   handleChatLive,
   MAX_LIVE_CLIENTS
 };
