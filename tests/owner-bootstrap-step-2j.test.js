@@ -61,10 +61,10 @@ test('offline CLI acquires an exclusive lock before loading state and retains it
   const fs = require('node:fs');
   const path = require('node:path');
   const cli = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'bootstrap-owner.js'), 'utf8');
-  assert.match(cli, /fs\\.openSync\\(lockPath, 'wx'/);
+  assert.match(cli, /fs\.openSync\(lockPath, 'wx'/);
   assert.ok(cli.indexOf("fs.openSync(lockPath, 'wx'") < cli.indexOf("require('../security/admin-state-store')"));
   assert.match(cli, /Deliberately retain the lock marker/);
-  assert.doesNotMatch(cli, /unlinkSync\\(lockPath\\)/);
+  assert.doesNotMatch(cli, /unlinkSync\(lockPath\)/);
 });
 
 test('offline bootstrap CLI is not mounted as an HTTP route', () => {
