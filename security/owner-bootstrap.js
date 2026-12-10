@@ -21,7 +21,7 @@ function createInitialOwner({ state, name, email, password, confirmation }) {
 
   const cleanName = typeof name === 'string' ? name.trim().slice(0, 80) : '';
   const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
-  if (!cleanName || cleanName.length < 2 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cleanEmail)) {
+  if (!cleanName || cleanName.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
     throw new Error('VALID_OWNER_NAME_AND_EMAIL_REQUIRED');
   }
   if (state.staff.some((user) => user && typeof user.email === 'string' && user.email.trim().toLowerCase() === cleanEmail)) {
