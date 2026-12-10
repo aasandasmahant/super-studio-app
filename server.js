@@ -74,15 +74,64 @@ function sendJson(res, code, payload) {
   res.end(JSON.stringify(payload));
 }
 
+const MAX_REQUEST_BODY_BYTES = 64 * 1024;
+
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let raw = "";
-    req.on("data", chunk => (raw += chunk));
-    req.on("end", () => {
-      if (!raw) return resolve({});
-      try { resolve(JSON.parse(raw)); } catch { resolve({ raw }); }
+    let receivedBytes = 0;
+    let settled = false;
+
+    function fail(code, message) {
+      if (settled) return;
+      settled = true;
+      reject(Object.assign(new Error(message), { code }));
+    }
+
+    req.on("data", chunk => {
+      if (settled) return;
+      receivedBytes += chunk.length;
+      if (receivedBytes > MAX_REQUEST_BODY_BYTES) {
+        fail("BODY_TOO_LARGE", "Request body exceeds the 64 KiB limit.");
+        req.pause();
+        return;
+      }
+      raw += chunk.toString("utf8");
     });
-    req.on("error", reject);
+    req.on("end", () => {
+      if (settled) return;
+      if (!raw) {
+        settled = true;
+        return resolve({});
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          return fail("INVALID_JSON_BODY", "Request body must be a JSON object.");
+        }
+        settled = true;
+        resolve(parsed);
+      } catch (_) {
+        fail("INVALID_JSON_BODY", "Request body must contain valid JSON.");
+      }
+    });
+    req.on("error", error => {
+      if (!settled) {
+        settled = true;
+        reject(error);
+      }
+    });
+    req.on("aborted", () => fail("REQUEST_ABORTED", "Request was aborted."));
+  });
+}
+
+function sendBodyError(res, error) {
+  const tooLarge = error && error.code === "BODY_TOO_LARGE";
+  const status = tooLarge ? 413 : 400;
+  return sendJson(res, status, {
+    ok: false,
+    code: tooLarge ? "REQUEST_BODY_TOO_LARGE" : "INVALID_REQUEST_BODY",
+    error: tooLarge ? "Request body exceeds the 64 KiB limit." : "A valid JSON object is required."
   });
 }
 
@@ -114,7 +163,8 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (cleanUrl === "/api/bookmarks/toggle" && req.method === "POST") {
-    const body = await readBody(req);
+    let body;
+    try { body = await readBody(req); } catch (error) { return sendBodyError(res, error); }
     const id = String(body.id || "").trim();
     const st = readStore();
     if (id) {
@@ -126,7 +176,8 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (cleanUrl === "/api/chat/message" && req.method === "POST") {
-    const body = await readBody(req);
+    let body;
+    try { body = await readBody(req); } catch (error) { return sendBodyError(res, error); }
     const room = String(body.room || "General Community");
     const text = String(body.text || "").trim();
     const st = readStore();
