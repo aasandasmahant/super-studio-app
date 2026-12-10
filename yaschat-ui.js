@@ -69,15 +69,6 @@ function renderYasChatHtml() {
     }
     .msg-user { font-size: 12px; font-weight: 700; color: var(--acc); }
     .msg-text { font-size: 14px; margin-top: 2px; word-break: break-word; }
-    .del-btn {
-      background: transparent;
-      color: var(--del);
-      border: 1px solid rgba(239, 68, 68, 0.4);
-      border-radius: 6px;
-      padding: 4px 8px;
-      font-size: 11px;
-      cursor: pointer;
-    }
     form {
       display: flex;
       gap: 8px;
@@ -91,7 +82,6 @@ function renderYasChatHtml() {
       padding: 10px 12px;
       font-size: 14px;
     }
-    #userInput { width: 140px; }
     #textInput { flex: 1; min-width: 170px; }
     .send-btn {
       background: var(--acc);
@@ -145,17 +135,7 @@ function renderYasChatHtml() {
       left.appendChild(u);
       left.appendChild(t);
 
-      const del = document.createElement("button");
-      del.className = "del-btn";
-      del.type = "button";
-      del.textContent = "Delete";
-      del.onclick = async () => {
-        const r = await fetch("/api/chat/messages/" + encodeURIComponent(m.id), { method: "DELETE" });
-        if (!r.ok) statusEl.textContent = "Delete failed";
-      };
-
       row.appendChild(left);
-      row.appendChild(del);
       feed.scrollTop = feed.scrollHeight;
     }
 
