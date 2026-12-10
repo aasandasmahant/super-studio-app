@@ -2,6 +2,9 @@ const express = require('express');
 const { chatState, createRoom, addMessage, setUserAction } = require('../models/ChatAdmin');
 
 const router = express.Router();
+
+// SECURITY HOLD: privileged route remains unavailable until owner auth, role checks, CSRF and audit logging are verified.
+router.use(require('../security/admin-api-guard'));
 const crypto = require('crypto');
 function requireAdminAccess(req, res, next) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
