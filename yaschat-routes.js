@@ -15,28 +15,61 @@ function sendJson(res, statusCode, payload) {
   res.end(body);
 }
 
+const MAX_CHAT_BODY_BYTES = 16 * 1024;
+
 function parseJsonBody(req) {
   return new Promise((resolve, reject) => {
-    let raw = "";
+    const chunks = [];
     let size = 0;
+    let settled = false;
+
+    function fail(code) {
+      if (settled) return;
+      settled = true;
+      reject(new Error(code));
+    }
+
+    const contentType = String((req.headers && req.headers["content-type"]) || "").toLowerCase();
+    if (!contentType.startsWith("application/json")) {
+      fail("UNSUPPORTED_MEDIA_TYPE");
+      req.resume();
+      return;
+    }
+
     req.on("data", (chunk) => {
+      if (settled) return;
       size += chunk.length;
-      if (size > 16384) {
-        reject(new Error("PAYLOAD_TOO_LARGE"));
-        req.destroy();
+      if (size > MAX_CHAT_BODY_BYTES) {
+        fail("PAYLOAD_TOO_LARGE");
+        req.resume();
         return;
       }
-      raw += chunk.toString("utf8");
+      chunks.push(chunk);
     });
     req.on("end", () => {
-      if (!raw.trim()) return resolve({});
+      if (settled) return;
+      if (size === 0) {
+        settled = true;
+        return resolve({});
+      }
       try {
-        resolve(JSON.parse(raw));
+        const parsed = JSON.parse(Buffer.concat(chunks, size).toString("utf8"));
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          return fail("INVALID_JSON");
+        }
+        settled = true;
+        resolve(parsed);
       } catch {
-        reject(new Error("INVALID_JSON"));
+        fail("INVALID_JSON");
       }
     });
-    req.on("error", reject);
+    req.on("error", (error) => {
+      if (!settled) {
+        settled = true;
+        reject(error);
+      }
+    });
+    req.on("aborted", () => fail("REQUEST_ABORTED"));
   });
 }
 
@@ -85,7 +118,7 @@ async function handleChatApi(req, res) {
       });
       return true;
     } catch (err) {
-      const status = err && err.message === "PAYLOAD_TOO_LARGE" ? 413 : 400;
+      const status = err && err.message === "PAYLOAD_TOO_LARGE" ? 413 : (err && err.message === "UNSUPPORTED_MEDIA_TYPE" ? 415 : 400);
       sendJson(res, status, { ok: false, error: err.message || "BAD_REQUEST" });
       return true;
     }
