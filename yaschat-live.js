@@ -14,7 +14,7 @@ function allowMessageBurst(key) {
   let list = (buckets.get(safeKey) || []).filter((t) => now - t < WINDOW_MS);
 
   // Periodically discard expired keys so spoofed/rotating addresses cannot grow the map forever.
-  if (++limiterCalls % 256 === 0 || buckets.size >= MAX_TRACKED_CLIENTS) {
+  if (++limiterCalls % 256 === 0) {
     for (const [clientKey, timestamps] of buckets) {
       if (!timestamps.some((t) => now - t < WINDOW_MS)) buckets.delete(clientKey);
     }
@@ -81,22 +81,6 @@ function handleChatLive(req, res) {
   if (pathname.startsWith("/api/chat/messages/") && req.method === "DELETE") {
     // No authenticated message-owner identity exists yet; public deletion must fail closed.
     sendJson(res, 503, { ok: false, error: "MESSAGE_DELETE_AUTH_NOT_READY" });
-    return true;
-
-    const id = decodeURIComponent(pathname.replace("/api/chat/messages/", "")).trim();
-    if (!id) {
-      sendJson(res, 400, { ok: false, error: "MISSING_ID" });
-      return true;
-    }
-    const list = loadMessages();
-    const next = list.filter((m) => m.id !== id);
-    if (next.length === list.length) {
-      sendJson(res, 404, { ok: false, error: "NOT_FOUND" });
-      return true;
-    }
-    saveMessages(next);
-    pushLiveEvent("deleted", { id });
-    sendJson(res, 200, { ok: true, deletedId: id, count: next.length });
     return true;
   }
 
