@@ -64,3 +64,29 @@ test('offline bootstrap CLI is not mounted as an HTTP route', () => {
   const server = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
   assert.doesNotMatch(server, /bootstrap-owner/);
 });
+
+test('admin state storage detects concurrent disk changes before overwriting', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const store = fs.readFileSync(path.join(__dirname, '..', 'security', 'admin-state-store.js'), 'utf8');
+  assert.match(store, /ADMIN_STATE_CONCURRENT_MODIFICATION/);
+  assert.match(store, /currentFingerprint !== lastPersistedFingerprint/);
+});
+
+test('admin state storage uses unique exclusive temp files and fsync before rename', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const store = fs.readFileSync(path.join(__dirname, '..', 'security', 'admin-state-store.js'), 'utf8');
+  assert.match(store, /admin-auth-state\.\s*\+ process\.pid/);
+  assert.match(store, /fs\.openSync\(tempFile, 'wx', 0o600\)/);
+  assert.ok(store.indexOf('fs.fsyncSync(fd)') < store.indexOf('fs.renameSync(tempFile, dataFile)'));
+});
+
+test('admin state storage rejects malformed security collections', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const store = fs.readFileSync(path.join(__dirname, '..', 'security', 'admin-state-store.js'), 'utf8');
+  assert.match(store, /staff must be an array/);
+  assert.match(store, /sessions must be an array/);
+  assert.match(store, /pendingOtps must be an object/);
+});
