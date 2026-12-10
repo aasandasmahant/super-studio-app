@@ -11,6 +11,8 @@ test('native HTTP request bodies have a fixed 64 KiB maximum', () => {
   assert.match(source, /const MAX_REQUEST_BODY_BYTES = 64 \* 1024/);
   assert.match(source, /receivedBytes \+= chunk\.length/);
   assert.match(source, /receivedBytes > MAX_REQUEST_BODY_BYTES/);
+  assert.match(source, /chunks\.push\(chunk\)/);
+  assert.match(source, /Buffer\.concat\(chunks, receivedBytes\)\.toString\("utf8"\)/);
 });
 
 test('oversized request streams are stopped and rejected with HTTP 413', () => {
