@@ -77,7 +77,7 @@ test('admin state storage uses unique exclusive temp files and fsync before rena
   const fs = require('node:fs');
   const path = require('node:path');
   const store = fs.readFileSync(path.join(__dirname, '..', 'security', 'admin-state-store.js'), 'utf8');
-  assert.match(store, /admin-auth-state\.\s*\+ process\.pid/);
+  assert.match(store, /admin-auth-state\\.'\\s*\\+\\s*process\\.pid/);
   assert.match(store, /fs\.openSync\(tempFile, 'wx', 0o600\)/);
   assert.ok(store.indexOf('fs.fsyncSync(fd)') < store.indexOf('fs.renameSync(tempFile, dataFile)'));
 });
