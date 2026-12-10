@@ -78,7 +78,7 @@ const MAX_REQUEST_BODY_BYTES = 64 * 1024;
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
-    let raw = "";
+    const chunks = [];
     let receivedBytes = 0;
     let settled = false;
 
@@ -96,16 +96,16 @@ function readBody(req) {
         req.resume();
         return;
       }
-      raw += chunk.toString("utf8");
+      chunks.push(chunk);
     });
     req.on("end", () => {
       if (settled) return;
-      if (!raw) {
+      if (receivedBytes === 0) {
         settled = true;
         return resolve({});
       }
       try {
-        const parsed = JSON.parse(raw);
+        const parsed = JSON.parse(Buffer.concat(chunks, receivedBytes).toString("utf8"));
         if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
           return fail("INVALID_JSON_BODY", "Request body must be a JSON object.");
         }
