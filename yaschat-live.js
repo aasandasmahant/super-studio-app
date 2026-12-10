@@ -4,16 +4,26 @@ const WINDOW_MS = 4000;
 const MAX_BURST = 5;
 const buckets = new Map();
 const clients = new Set();
+const clientPings = new Map();
 
+// Bound concurrent public SSE clients so open connections cannot grow without limit.
+const MAX_LIVE_CLIENTS = 100;
+const KEEPALIVE_MS = 20000;
 const MAX_TRACKED_CLIENTS = 10000;
 let limiterCalls = 0;
+
+function removeLiveClient(res) {
+  const ping = clientPings.get(res);
+  if (ping) clearInterval(ping);
+  clientPings.delete(res);
+  clients.delete(res);
+}
 
 function allowMessageBurst(key) {
   const now = Date.now();
   const safeKey = String(key || "local").slice(0, 128);
   let list = (buckets.get(safeKey) || []).filter((t) => now - t < WINDOW_MS);
 
-  // Periodically discard expired keys so spoofed/rotating addresses cannot grow the map forever.
   if (++limiterCalls % 256 === 0) {
     for (const [clientKey, timestamps] of buckets) {
       if (!timestamps.some((t) => now - t < WINDOW_MS)) buckets.delete(clientKey);
@@ -34,9 +44,15 @@ function pushLiveEvent(eventName, data) {
   const frame = `event: ${eventName}\ndata: ${JSON.stringify(data)}\n\n`;
   for (const res of clients) {
     try {
-      res.write(frame);
+      // A false return means the writable buffer is full; disconnect rather than
+      // allowing a slow reader to accumulate an unbounded response buffer.
+      if (!res.write(frame)) {
+        removeLiveClient(res);
+        res.end();
+      }
     } catch {
-      clients.delete(res);
+      removeLiveClient(res);
+      try { res.end(); } catch {}
     }
   }
 }
@@ -56,25 +72,46 @@ function handleChatLive(req, res) {
   const pathname = urlObj.pathname;
 
   if (pathname === "/api/chat/stream" && req.method === "GET") {
+    if (clients.size >= MAX_LIVE_CLIENTS) {
+      sendJson(res, 503, { ok: false, error: "CHAT_STREAM_CAPACITY", retryAfterSeconds: 20 });
+      return true;
+    }
+
     res.writeHead(200, {
       "Content-Type": "text/event-stream; charset=utf-8",
       "Cache-Control": "no-cache, no-transform",
-      "Connection": "keep-alive"
+      "Connection": "keep-alive",
+      "X-Accel-Buffering": "no"
     });
-    res.write(`event: connected\ndata: ${JSON.stringify({ ok: true })}\n\n`);
+
     clients.add(res);
+    res.on("close", () => removeLiveClient(res));
+    res.on("error", () => removeLiveClient(res));
+
+    try {
+      if (!res.write(`event: connected\ndata: ${JSON.stringify({ ok: true })}\n\n`)) {
+        removeLiveClient(res);
+        res.end();
+        return true;
+      }
+    } catch {
+      removeLiveClient(res);
+      try { res.end(); } catch {}
+      return true;
+    }
+
     const ping = setInterval(() => {
       try {
-        res.write(": keepalive\n\n");
+        if (!res.write(": keepalive\n\n")) {
+          removeLiveClient(res);
+          res.end();
+        }
       } catch {
-        clearInterval(ping);
-        clients.delete(res);
+        removeLiveClient(res);
+        try { res.end(); } catch {}
       }
-    }, 20000);
-    req.on("close", () => {
-      clearInterval(ping);
-      clients.delete(res);
-    });
+    }, KEEPALIVE_MS);
+    clientPings.set(res, ping);
     return true;
   }
 
@@ -90,5 +127,6 @@ function handleChatLive(req, res) {
 module.exports = {
   allowMessageBurst,
   pushLiveEvent,
-  handleChatLive
+  handleChatLive,
+  MAX_LIVE_CLIENTS
 };
