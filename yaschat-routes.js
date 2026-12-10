@@ -39,7 +39,7 @@ function validateHistoryQuery(searchParams) {
   }
 
   const before = searchParams.get("before");
-  if (before !== null && (before.length > 64 || !/^\\d{1,16}_[a-f0-9]{6,32}$/.test(before))) {
+  if (before !== null && (before.length > 64 || !/^[0-9]{1,16}_[a-f0-9]{6,32}$/.test(before))) {
     return { ok: false, error: "INVALID_CHAT_CURSOR" };
   }
 
