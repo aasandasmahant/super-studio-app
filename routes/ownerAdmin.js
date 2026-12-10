@@ -4,6 +4,9 @@ const router = express.Router();
 // SECURITY HOLD: privileged route remains unavailable until owner auth, role checks, CSRF and audit logging are verified.
 router.use(require('../security/admin-api-guard'));
 
+// SECURITY HOLD: privileged route remains unavailable until owner auth, role checks, CSRF and audit logging are verified.
+router.use(require('../security/admin-api-guard'));
+
 function getOwnerState() {
   if (typeof ownerState !== 'undefined' && ownerState && typeof ownerState === 'object') {
     if (!Array.isArray(ownerState.admins)) ownerState.admins = [];
