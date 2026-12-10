@@ -1,6 +1,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const { loadAdminState } = require("../security/admin-state-store");
+const { hashOtp, verifyOtp } = require('../security/admin-otp');
 let __persistedAdminState = null;
 function getPersistentAdminState() {
   if (!__persistedAdminState) __persistedAdminState = loadAdminState();
@@ -53,17 +54,6 @@ function getAuthState() {
 
 function hashSessionToken(token) {
   return crypto.createHash("sha256").update(String(token || "")).digest("hex");
-}
-
-function hashOtp(challengeId, otp) {
-  return crypto.createHash("sha256").update(`${challengeId}:${otp}`).digest("hex");
-}
-
-function verifyOtp(challengeId, otp, storedHash) {
-  if (!/^[a-f0-9]{64}$/i.test(storedHash || "")) return false;
-  const expected = Buffer.from(storedHash, "hex");
-  const supplied = Buffer.from(hashOtp(challengeId, otp), "hex");
-  return expected.length === supplied.length && crypto.timingSafeEqual(expected, supplied);
 }
 
 
