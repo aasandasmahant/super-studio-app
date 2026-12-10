@@ -1,6 +1,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const { loadAdminState } = require("../security/admin-state-store");
+const { hashOtp, verifyOtp } = require('../security/admin-otp');
 let __persistedAdminState = null;
 function getPersistentAdminState() {
   if (!__persistedAdminState) __persistedAdminState = loadAdminState();
@@ -164,7 +165,8 @@ router.post('/login/request-otp', (req, res) => {
     userId: user.id,
     email: user.email,
     role: user.role,
-    otp,
+    otpHash: hashOtp(challengeId, otp),
+    attempts: 0,
     deviceInfo,
     expiresAt
   };
@@ -203,15 +205,22 @@ router.post('/login/verify-otp', (req, res) => {
   }
 
   const now = Date.now();
-  if (now > pending.expiresAt) {
+  if (!Number.isFinite(pending.expiresAt) || now >= pending.expiresAt) {
     delete st.pendingOtps[challengeId];
     recordLog(st, { event: 'ADMIN_OTP_EXPIRED', email: pending.email, role: pending.role });
     return res.status(400).json({ ok: false, error: 'otp expired (1 minute limit exceeded)' });
   }
 
-  if (pending.otp !== otp) {
-    recordLog(st, { event: 'ADMIN_OTP_INVALID', email: pending.email, role: pending.role });
-    return res.status(401).json({ ok: false, error: 'invalid otp' });
+  if (!verifyOtp(challengeId, otp, pending.otpHash)) {
+    pending.attempts = (Number.isInteger(pending.attempts) && pending.attempts >= 0 ? pending.attempts : 0) + 1;
+    const attemptsRemaining = Math.max(0, MAX_ATTEMPTS - pending.attempts);
+    recordLog(st, { event: 'ADMIN_OTP_INVALID', email: pending.email, role: pending.role, attemptsRemaining });
+    if (pending.attempts >= MAX_ATTEMPTS) {
+      delete st.pendingOtps[challengeId];
+      recordLog(st, { event: 'ADMIN_OTP_CHALLENGE_LOCKED', email: pending.email, role: pending.role });
+      return res.status(429).json({ ok: false, code: 'OTP_ATTEMPTS_EXCEEDED', error: 'too many invalid otp attempts' });
+    }
+    return res.status(401).json({ ok: false, code: 'INVALID_OTP', attemptsRemaining, error: 'invalid otp' });
   }
 
   delete st.pendingOtps[challengeId];
