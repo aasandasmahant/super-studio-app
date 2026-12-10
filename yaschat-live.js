@@ -40,8 +40,34 @@ function allowMessageBurst(key) {
   return true;
 }
 
+const MAX_SSE_EVENT_NAME_CHARS = 64;
+const MAX_SSE_FRAME_BYTES = 16 * 1024;
+
+function buildLiveEventFrame(eventName, data) {
+  if (typeof eventName !== "string" ||
+      eventName.length < 1 ||
+      eventName.length > MAX_SSE_EVENT_NAME_CHARS ||
+      !/^[A-Za-z0-9_-]+$/.test(eventName)) {
+    return null;
+  }
+
+  let serialized;
+  try {
+    serialized = JSON.stringify(data);
+  } catch {
+    return null;
+  }
+  if (typeof serialized !== "string") return null;
+
+  const frame = `event: ${eventName}\ndata: ${serialized}\n\n`;
+  if (Buffer.byteLength(frame, "utf8") > MAX_SSE_FRAME_BYTES) return null;
+  return frame;
+}
+
 function pushLiveEvent(eventName, data) {
-  const frame = `event: ${eventName}\ndata: ${JSON.stringify(data)}\n\n`;
+  const frame = buildLiveEventFrame(eventName, data);
+  if (!frame) return false;
+
   for (const res of clients) {
     try {
       // A false return means the writable buffer is full; disconnect rather than
@@ -55,6 +81,7 @@ function pushLiveEvent(eventName, data) {
       try { res.end(); } catch {}
     }
   }
+  return true;
 }
 
 function sendJson(res, code, obj) {
