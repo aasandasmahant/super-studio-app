@@ -1,0 +1,23 @@
+name: Chat request and rate-limit security
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: ["fix/**"]
+
+jobs:
+  chat-request-security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run chat request security tests
+        run: node --test tests/chat-request-security.test.js
+      - name: Check chat server syntax
+        run: |
+          node --check server.js
+          node --check yaschat-routes.js
+          node --check yaschat-live.js
