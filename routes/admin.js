@@ -1,5 +1,4 @@
 const express = require('express');
-const mongoose = require('mongoose');
 const adminApiUnavailable = require('../security/admin-api-guard');
 const router = express.Router();
 
