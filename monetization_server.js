@@ -4,7 +4,7 @@ const express = require('express');
 const { createReferralAdsRouter } = require('./routes/referral-ads-router');
 
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.MONETIZATION_PORT || 3001);
 const stateFile = path.join(__dirname, 'data', 'monetization-state.json');
 
 const stateStore = {
@@ -37,7 +37,7 @@ app.get('/health', (req, res) => {
   res.json({
     ok: true,
     routerMounted: true,
-    completionPercent: 100,
+    readiness: 'prototype',
     counts: {
       referrals: st.referrals.length,
       payouts: st.payouts.length,
@@ -48,6 +48,6 @@ app.get('/health', (req, res) => {
 
 app.use('/api/monetization', createReferralAdsRouter(stateStore));
 
-app.listen(PORT, '127.0.0.1', () => {
+app.listen(PORT, process.env.MONETIZATION_HOST || '127.0.0.1', () => {
   console.log('MOUNTED_SERVER_RUNNING=http://127.0.0.1:' + PORT + '/');
 });
