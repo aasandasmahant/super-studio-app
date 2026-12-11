@@ -28,7 +28,7 @@ test('only the three supported chat rooms are accepted', () => {
 test('chat messages reject empty and oversized content and remove control characters', () => {
   assert.equal(normalizeMessage('   '), null);
   assert.equal(normalizeMessage('x'.repeat(MAX_MESSAGE_CHARS + 1)), null);
-  assert.equal(normalizeMessage('hello\\u0000world'), 'helloworld');
+  assert.equal(normalizeMessage('hello' + String.fromCharCode(0) + 'world'), 'helloworld');
 });
 
 test('stored state allowlists bookmarks, rooms and bounds message history', () => {
