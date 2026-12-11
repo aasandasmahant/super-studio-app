@@ -68,7 +68,7 @@ function createMongoAuthStore(options = {}) {
     const passwordHash = typeof input.passwordHash === 'string' ? input.passwordHash : '';
     const role = input.role || 'user';
     const status = input.status || 'pending';
-    if (!name || name.length > 80 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) throw new TypeError('Valid name and email are required.');
+    if (!name || name.length > 80 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) throw new TypeError('Valid name and email are required.');
     if (!passwordHash.startsWith('scrypt$') || passwordHash.length > 512) throw new TypeError('A supported password hash is required.');
     if (!ROLES.has(role) || !STATUSES.has(status)) throw new TypeError('Invalid account role or status.');
     const { users } = await getCollections();
