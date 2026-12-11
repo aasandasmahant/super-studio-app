@@ -1,6 +1,5 @@
 'use strict';
 
-const { MongoClient } = require('mongodb');
 const { digestSecret, normalizeEmail } = require('./auth-primitives');
 
 const ROLES = new Set(['user', 'owner', 'chat', 'payment', 'support', 'product']);
@@ -9,7 +8,7 @@ const DEFAULT_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 function createMongoAuthStore(options = {}) {
   const env = options.env || process.env;
-  const Client = options.MongoClient || MongoClient;
+  const Client = options.MongoClient || require('mongodb').MongoClient;
   const now = options.now || (() => new Date());
   let clientPromise = null;
   let collectionsPromise = null;
