@@ -4,6 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createMongoAuthStore } = require('../security/mongo-auth-store');
 
+const VALID_HASH = 'scrypt$16384$8$1$AAAAAAAAAAAAAAAAAAAAAA$' + 'A'.repeat(86);
+
 test('Mongo auth storage fails closed when no URI is configured', async () => {
   const store = createMongoAuthStore({ env: {} });
   assert.equal(store.isConfigured(), false);
@@ -17,7 +19,7 @@ test('Mongo auth store creates indexes once and normalizes account inputs', asyn
     auth_users: {
       async createIndex(spec, options) { indexes.push([spec, options]); },
       async insertOne(doc) { inserted.push(doc); return { insertedId: { toString: () => 'user-1' } }; },
-      async findOne(query, options) { return { _id: 'user-1', name: 'Owner', email: query.email, role: 'owner', status: 'active', passwordHash: 'scrypt$hash' }; }
+      async findOne(query) { return { _id: 'user-1', name: 'Owner', email: query.email, role: 'owner', status: 'active', passwordHash: VALID_HASH }; }
     },
     auth_sessions: { async createIndex(spec, options) { indexes.push([spec, options]); } },
     auth_challenges: { async createIndex(spec, options) { indexes.push([spec, options]); } }
@@ -41,20 +43,21 @@ test('Mongo auth store creates indexes once and normalizes account inputs', asyn
   assert.equal(indexes.length, 7);
   const user = await store.createUser({
     name: ' Owner ', email: 'OWNER@EXAMPLE.COM',
-    passwordHash: 'scrypt$16384$8$1$salt$hash', role: 'owner', status: 'active'
+    passwordHash: VALID_HASH, role: 'owner', status: 'active'
   });
   assert.equal(user.email, 'owner@example.com');
   assert.equal(inserted[0].name, 'Owner');
-  assert.equal(inserted[0].passwordHash.startsWith('scrypt$'), true);
+  assert.equal(inserted[0].passwordHash, VALID_HASH);
   const found = await store.findUserByEmail('OWNER@example.com');
   assert.equal(found.email, 'owner@example.com');
   await store.close();
 });
 
-test('Mongo auth store rejects invalid roles and weak password-hash formats', async () => {
+test('Mongo auth store rejects invalid roles and malformed password hashes', async () => {
   const store = createMongoAuthStore({ env: { MONGODB_URI: 'mongodb://example.invalid' }, MongoClient: class {
     constructor() { return { connect: async () => ({ db: () => ({ collection: () => ({ createIndex: async () => {}, insertOne: async () => ({ insertedId: 'id' }) }) }) }), close: async () => {} }; }
   } });
   await assert.rejects(store.createUser({ name: 'X', email: 'x@example.com', passwordHash: 'plain', role: 'owner' }), /supported password hash/);
-  await assert.rejects(store.createUser({ name: 'X', email: 'not-an-email', passwordHash: 'scrypt$valid-format', role: 'user' }), /Valid name and email/);
+  await assert.rejects(store.createUser({ name: 'X', email: 'x@example.com', passwordHash: 'scrypt$16384$8$1$short$short', role: 'user' }), /supported password hash/);
+  await assert.rejects(store.createUser({ name: 'X', email: 'not-an-email', passwordHash: VALID_HASH, role: 'user' }), /Valid name and email/);
 });
