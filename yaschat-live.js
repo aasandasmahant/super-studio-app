@@ -14,6 +14,14 @@ function allowMessageBurst(key) {
   }
   list.push(now);
   buckets.set(key, list);
+  if (buckets.size > 10000) {
+    for (const [bucketKey, timestamps] of buckets) {
+      const active = timestamps.filter(timestamp => now - timestamp < WINDOW_MS);
+      if (active.length) buckets.set(bucketKey, active);
+      else buckets.delete(bucketKey);
+    }
+    while (buckets.size > 10000) buckets.delete(buckets.keys().next().value);
+  }
   return true;
 }
 
