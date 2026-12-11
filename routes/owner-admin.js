@@ -1,11 +1,9 @@
 const express = require('express');
-const crypto = require('crypto');
+const adminApiUnavailable = require('../security/admin-api-guard');
 const router = express.Router();
-let failedAttempts = 0;
-router.post('/login', (req, res) => {
-  if (failedAttempts >= 5) return res.status(429).json({ error: 'Account Locked' });
-  const { password } = req.body || {};
-  const hash = crypto.createHash('sha256').update(password || '').digest('hex');
-  res.json({ status: 'Auth Checked', hashPrefix: hash.slice(0, 8) });
-});
+
+// Do not expose a password-hash oracle or imply authentication succeeded.
+// Keep every owner login action closed until a real verified session flow exists.
+router.use(adminApiUnavailable);
+
 module.exports = router;
