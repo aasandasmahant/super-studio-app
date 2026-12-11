@@ -6,6 +6,11 @@ const router = express.Router();
 const adminApiUnavailable = require('../security/admin-api-guard');
 router.use(adminApiUnavailable);
 
+// SECURITY HOLD: deny privileged access until persistent Owner authentication,
+// role-based authorization, CSRF protection and audit logging are mounted.
+const adminApiUnavailable = require('../security/admin-api-guard');
+router.use(adminApiUnavailable);
+
 function getPaymentState() {
   if (typeof paymentState !== 'undefined' && paymentState && typeof paymentState === 'object') {
     return paymentState;
