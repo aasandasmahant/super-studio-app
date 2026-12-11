@@ -141,17 +141,16 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { ok: true, room: st.room, messages: st.messages[room] });
   }
 
+  // SECURITY HOLD: payout requests must not be accepted until the caller is
+  // authenticated, the balance is server-verified, and an audited PayPal
+  // payout adapter is configured. Never trust client-supplied payout details.
   if (cleanUrl === "/api/paypal/payout" && req.method === "POST") {
-    const body = await readBody(req);
-    if (monetizationEngine && typeof monetizationEngine.requestPayPalPayout === "function") {
-      try {
-        const result = await monetizationEngine.requestPayPalPayout(body);
-        return sendJson(res, 200, { ok: true, result });
-      } catch (err) {
-        return sendJson(res, 400, { ok: false, error: err.message });
-      }
-    }
-    return sendJson(res, 501, { ok: false, error: "requestPayPalPayout not available" });
+    res.setHeader("Cache-Control", "no-store");
+    return sendJson(res, 503, {
+      ok: false,
+      code: "PAYOUT_NOT_CONFIGURED",
+      error: "PayPal payouts are temporarily unavailable until secure authentication, server-side balance verification, and provider integration are complete."
+    });
   }
 
   const relPath = cleanUrl === "/" ? "index.html" : cleanUrl.replace(/^\/+/, "");
