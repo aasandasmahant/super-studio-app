@@ -1,0 +1,20 @@
+name: Native server request security
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: ["fix/**"]
+
+jobs:
+  native-server-security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run request validation regression tests
+        run: node --test tests/server-body-limit.test.js
+      - name: Check server syntax
+        run: node --check server.js
