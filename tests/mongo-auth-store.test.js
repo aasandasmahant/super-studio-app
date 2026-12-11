@@ -38,7 +38,7 @@ test('Mongo auth store creates indexes once and normalizes account inputs', asyn
   const b = await store.getCollections();
   assert.equal(a.users, b.users);
   assert.equal(connects, 1);
-  assert.equal(indexes.length, 8);
+  assert.equal(indexes.length, 7);
   const user = await store.createUser({
     name: ' Owner ', email: 'OWNER@EXAMPLE.COM',
     passwordHash: 'scrypt$16384$8$1$salt$hash', role: 'owner', status: 'active'
