@@ -2,6 +2,11 @@ const express = require('express');
 const mongoose = require('mongoose');
 const router = express.Router();
 
+// SECURITY HOLD: deny privileged access until persistent Owner authentication,
+// role-based authorization, CSRF protection and audit logging are mounted.
+const adminApiUnavailable = require('../security/admin-api-guard');
+router.use(adminApiUnavailable);
+
 function checkAdmin(req, res, next) {
   const key = req.headers['x-admin-key'] || req.query.key || (req.body && req.body.key);
   const expected = process.env.ADMIN_KEY || 'ChangeMe123';
