@@ -2,6 +2,8 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const {
   ALLOWED_ROOMS, MAX_MESSAGE_CHARS, MAX_MESSAGES_PER_ROOM, MAX_BOOKMARKS,
   normalizeRoom, normalizeMessage, sanitizePublicState, appendBoundedMessage,
@@ -64,4 +66,14 @@ test('new chat messages remain bounded and client output HTML-escapes stored tex
   assert.equal(client.messages['General Community'].length, MAX_MESSAGES_PER_ROOM);
   assert.equal(client.messages['General Community'].some(message => message.includes('<script>')), false);
   assert.equal(client.messages['General Community'].at(-1), '&lt;script&gt;alert(109)&lt;/script&gt;');
+});
+
+test('native server applies public-state validation and escapes API output', () => {
+  const server = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+  assert.match(server, /normalizeRoom\(body\.room\)/);
+  assert.match(server, /normalizeMessage\(body\.text\)/);
+  assert.match(server, /appendBoundedMessage\(st, room, text\)/);
+  assert.match(server, /toClientState\(readStore\(\)\)/);
+  assert.match(server, /messages: st\.messages\[room\]\.map\(escapeHtml\)/);
+  assert.match(server, /MAX_BOOKMARKS/);
 });
