@@ -177,13 +177,16 @@ class MonetizationEngine {
   }
 
   getSummary() {
+    // Stored records and callable methods do not prove production readiness,
+    // verified purchases, real ad delivery, or completed PayPal transfers.
     return {
-      overallPercent: 100,
+      readiness: 'prototype',
+      productionVerified: false,
       steps: {
-        serverAndModules: 100,
-        referral30AndPayPalPayout: 100,
-        inFeedAdsAdmin: 100,
-        liveDashboardOutput: 100
+        serverAndModules: 'present_not_production_verified',
+        referralAndPayPalPayout: 'disabled_pending_verified_payment_integration',
+        inFeedAdsAdmin: 'prototype_pending_authenticated_management',
+        liveDashboardOutput: 'not_production_verified'
       },
       adsCount: this.state.ads.length,
       referralsCount: this.state.referrals.length,
