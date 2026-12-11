@@ -17,6 +17,10 @@ function sendJson(res, statusCode, payload) {
 
 const MAX_CHAT_BODY_BYTES = 16 * 1024;
 
+function getRateLimitKey(req) {
+  return String((req && req.socket && req.socket.remoteAddress) || "unknown").slice(0, 128);
+}
+
 function parseJsonBody(req) {
   return new Promise((resolve, reject) => {
     const chunks = [];
@@ -104,7 +108,7 @@ async function handleChatApi(req, res) {
   return true;
 }
 
-module.exports = { handleChatApi };
+module.exports = { handleChatApi, parseJsonBody, getRateLimitKey };
 
 /* YAS_RL_TOP_START */
 const __origModuleExports = module.exports;
@@ -112,7 +116,7 @@ module.exports = function wrappedChatRoutes(req, res, ...rest) {
   try {
     const p = (req && req.url ? req.url : "/").split("?")[0];
     if (p === "/api/chat/messages" && req.method === "POST") {
-      const ipKey = String((req.socket && req.socket.remoteAddress) || "unknown").slice(0, 128);
+      const ipKey = getRateLimitKey(req);
       if (!allowMessageBurst(ipKey)) {
         if (!res.headersSent) {
           res.writeHead(429, { "Content-Type": "application/json; charset=utf-8" });
