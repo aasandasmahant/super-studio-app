@@ -1,6 +1,11 @@
 const express = require('express');
 const router = express.Router();
 
+// SECURITY HOLD: deny privileged access until persistent Owner authentication,
+// role-based authorization, CSRF protection and audit logging are mounted.
+const adminApiUnavailable = require('../security/admin-api-guard');
+router.use(adminApiUnavailable);
+
 function getOwnerState() {
   if (typeof ownerState !== 'undefined' && ownerState && typeof ownerState === 'object') {
     if (!Array.isArray(ownerState.admins)) ownerState.admins = [];
