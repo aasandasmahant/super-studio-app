@@ -15,7 +15,7 @@ function normalizeRoom(value) {
 
 function normalizeMessage(value) {
   if (typeof value !== 'string') return null;
-  const text = value.replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]/g, '').trim();
+  const text = value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim();
   if (!text || text.length > MAX_MESSAGE_CHARS) return null;
   return text;
 }
@@ -40,7 +40,7 @@ function sanitizePublicState(input, defaults, productIds) {
     messages[allowedRoom] = items
       .filter(item => typeof item === 'string')
       .slice(-MAX_MESSAGES_PER_ROOM)
-      .map(item => item.replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]/g, '').slice(0, MAX_MESSAGE_CHARS));
+      .map(item => item.replace(/<[^>]*>/g, '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').slice(0, MAX_MESSAGE_CHARS));
   }
   return { bookmarks, room, messages };
 }
