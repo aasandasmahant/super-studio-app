@@ -126,10 +126,18 @@ const server = http.createServer(async (req, res) => {
     });
   }
 
-  if (cleanUrl === "/api/monetization/status") {
+  if (cleanUrl === "/api/monetization/status" && req.method === "GET") {
+    const moduleAvailable = Boolean(
+      monetizationEngine && typeof monetizationEngine.MonetizationEngine === "function"
+    );
     return sendJson(res, 200, {
       ok: true,
-      loaded: Boolean(monetizationEngine),
+      moduleAvailable,
+      engineInstantiated: false,
+      readiness: "prototype",
+      productionVerified: false,
+      payoutsEnabled: false,
+      adsAdminEnabled: false,
       methods: monetizationEngine ? Object.keys(monetizationEngine) : []
     });
   }
