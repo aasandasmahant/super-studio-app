@@ -103,13 +103,18 @@ function createRateLimiter({ windowMs = 60_000, max = 10, keyGenerator } = {}) {
   };
 }
 
-function authenticateSession({ cookieName = SESSION_COOKIE } = {}) {
+function authenticateSession({ cookieName = SESSION_COOKIE, loadModels } = {}) {
   return async function sessionAuthentication(req, res, next) {
     try {
       const token = parseCookies(req.headers && req.headers.cookie)[cookieName];
       if (!token) return res.status(401).json({ ok: false, code: 'AUTH_REQUIRED', error: 'Sign-in is required.' });
-      const AuthSession = require('../models/AuthSession');
-      const AuthUser = require('../models/AuthUser');
+      const models = typeof loadModels === 'function'
+        ? await loadModels()
+        : {
+            AuthSession: require('../models/AuthSession'),
+            AuthUser: require('../models/AuthUser')
+          };
+      const { AuthSession, AuthUser } = models;
       const session = await AuthSession.findOne({
         tokenHash: digestSecret(token),
         revokedAt: null,
@@ -120,8 +125,13 @@ function authenticateSession({ cookieName = SESSION_COOKIE } = {}) {
       if (!user) return res.status(401).json({ ok: false, code: 'ACCOUNT_INACTIVE', error: 'Account is unavailable.' });
       req.auth = { userId: String(user._id), name: user.name, email: user.email, role: user.role, sessionId: String(session._id) };
       return next();
-    } catch (error) {
-      return next(error);
+    } catch (_) {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(503).json({
+        ok: false,
+        code: 'AUTH_STORAGE_UNAVAILABLE',
+        error: 'Secure account storage is unavailable. Authentication is temporarily disabled.'
+      });
     }
   };
 }

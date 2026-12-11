@@ -1,0 +1,20 @@
+name: Auth storage fail-closed security
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: ["fix/**"]
+
+jobs:
+  auth-storage-security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run auth storage fail-closed tests
+        run: node --test tests/auth-storage-fail-closed.test.js
+      - name: Check session middleware syntax
+        run: node --check security/session-middleware.js
