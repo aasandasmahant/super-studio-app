@@ -3,6 +3,11 @@ const { adState, createCampaign } = require('../models/AdAdmin');
 
 const router = express.Router();
 
+// SECURITY HOLD: deny privileged access until persistent Owner authentication,
+// role-based authorization, CSRF protection and audit logging are mounted.
+const adminApiUnavailable = require('../security/admin-api-guard');
+router.use(adminApiUnavailable);
+
 router.get('/report', (req, res) => {
   const totalImpressions = adState.campaigns.reduce((sum, c) => sum + Number(c.impressions || 0), 0);
   const totalClicks = adState.campaigns.reduce((sum, c) => sum + Number(c.clicks || 0), 0);
