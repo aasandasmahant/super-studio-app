@@ -1,6 +1,6 @@
 'use strict';
 
-const { digestSecret, normalizeEmail } = require('./auth-primitives');
+const { digestSecret, normalizeEmail, isSupportedPasswordHash } = require('./auth-primitives');
 
 const ROLES = new Set(['user', 'owner', 'chat', 'payment', 'support', 'product']);
 const STATUSES = new Set(['pending', 'active', 'suspended']);
@@ -69,7 +69,7 @@ function createMongoAuthStore(options = {}) {
     const role = input.role || 'user';
     const status = input.status || 'pending';
     if (!name || name.length > 80 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) throw new TypeError('Valid name and email are required.');
-    if (!passwordHash.startsWith('scrypt$') || passwordHash.length > 512) throw new TypeError('A supported password hash is required.');
+    if (!isSupportedPasswordHash(passwordHash)) throw new TypeError('A supported password hash is required.');
     if (!ROLES.has(role) || !STATUSES.has(status)) throw new TypeError('Invalid account role or status.');
     const { users } = await getCollections();
     const createdAt = now();
