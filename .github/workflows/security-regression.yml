@@ -1,0 +1,33 @@
+name: Security regression checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, "fix/**"]
+
+jobs:
+  admin-api-security:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run privileged API guard tests
+        run: node --test tests/admin-api-guard.test.js tests/privileged-router-guard.test.js
+      - name: Check changed JavaScript syntax
+        run: |
+          node --check routes/admin.js
+          node --check routes/ownerAdmin.js
+          node --check routes/owner-admin.js
+          node --check routes/paymentAdmin.js
+          node --check routes/payment-admin.js
+          node --check routes/ads-admin.js
+          node --check routes/adAdmin.js
+          node --check routes/chat-admin.js
+          node --check routes/chatAdmin.js
+          node --check routes/productAdmin.js
+          node --check routes/supportAdmin.js
