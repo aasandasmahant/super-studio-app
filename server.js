@@ -75,16 +75,43 @@ function sendJson(res, code, payload) {
   res.end(JSON.stringify(payload));
 }
 
+const MAX_REQUEST_BODY_BYTES = 16 * 1024;
+
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let raw = "";
-    req.on("data", chunk => (raw += chunk));
+    let tooLarge = false;
+    req.on("data", chunk => {
+      if (tooLarge) return;
+      if (Buffer.byteLength(raw) + chunk.length > MAX_REQUEST_BODY_BYTES) {
+        tooLarge = true;
+        raw = "";
+        return;
+      }
+      raw += chunk.toString("utf8");
+    });
     req.on("end", () => {
+      if (tooLarge) return resolve({ __bodyError: { status: 413, code: "BODY_TOO_LARGE" } });
       if (!raw) return resolve({});
-      try { resolve(JSON.parse(raw)); } catch { resolve({ raw }); }
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          return resolve({ __bodyError: { status: 400, code: "INVALID_JSON_OBJECT" } });
+        }
+        resolve(parsed);
+      } catch {
+        resolve({ __bodyError: { status: 400, code: "INVALID_JSON" } });
+      }
     });
     req.on("error", reject);
   });
+}
+
+function rejectInvalidBody(res, body) {
+  if (!body || !body.__bodyError) return false;
+  res.setHeader("Cache-Control", "no-store");
+  sendJson(res, body.__bodyError.status, { ok: false, code: body.__bodyError.code });
+  return true;
 }
 
 const server = http.createServer(async (req, res) => {
@@ -116,6 +143,7 @@ const server = http.createServer(async (req, res) => {
 
   if (cleanUrl === "/api/bookmarks/toggle" && req.method === "POST") {
     const body = await readBody(req);
+    if (rejectInvalidBody(res, body)) return;
     const id = String(body.id || "").trim();
     const st = readStore();
     if (id) {
@@ -128,6 +156,7 @@ const server = http.createServer(async (req, res) => {
 
   if (cleanUrl === "/api/chat/message" && req.method === "POST") {
     const body = await readBody(req);
+    if (rejectInvalidBody(res, body)) return;
     const room = String(body.room || "General Community");
     const text = String(body.text || "").trim();
     const st = readStore();
