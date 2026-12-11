@@ -120,8 +120,13 @@ function authenticateSession({ cookieName = SESSION_COOKIE } = {}) {
       if (!user) return res.status(401).json({ ok: false, code: 'ACCOUNT_INACTIVE', error: 'Account is unavailable.' });
       req.auth = { userId: String(user._id), name: user.name, email: user.email, role: user.role, sessionId: String(session._id) };
       return next();
-    } catch (error) {
-      return next(error);
+    } catch (_) {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(503).json({
+        ok: false,
+        code: 'AUTH_STORAGE_UNAVAILABLE',
+        error: 'Secure account storage is unavailable. Authentication is temporarily disabled.'
+      });
     }
   };
 }
