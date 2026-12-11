@@ -9,23 +9,26 @@ const { spawnSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const serverPath = path.join(root, 'server.js');
 
-test('server.js passes the Node.js syntax check', () => {
+test('native server.js passes the Node.js syntax check', () => {
   const result = spawnSync(process.execPath, ['--check', serverPath], { cwd: root, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr || result.stdout || 'node --check failed');
 });
 
-test('server has one listener and only starts when executed directly', () => {
+test('active server uses one native HTTP server listener', () => {
   const source = fs.readFileSync(serverPath, 'utf8');
-  const listeners = source.match(/\bapp\.listen\s*\(/g) || [];
-  assert.equal(listeners.length, 1, 'server.js must declare exactly one app.listen()');
-  assert.match(source, /if\s*\(require\.main\s*===\s*module\)/);
-  assert.match(source, /module\.exports\s*=\s*\{\s*app\s*,\s*startServer\s*\}/);
+  assert.equal((source.match(/http\.createServer\s*\(/g) || []).length, 1);
+  assert.equal((source.match(/server\.listen\s*\(/g) || []).length, 1);
+  assert.doesNotMatch(source, /\bapp\.listen\s*\(/);
+  assert.match(source, /server\.listen\(PORT,\s*["']0\.0\.0\.0["']/);
 });
 
-test('server self-test checks real public readiness endpoints', () => {
+test('native server exposes real public and protected readiness routes', () => {
   const source = fs.readFileSync(serverPath, 'utf8');
-  assert.match(source, /\/health/);
-  assert.match(source, /\/api\/status/);
-  assert.match(source, /\/api\/public-config/);
-  assert.doesNotMatch(source, /Stage 4 payment summary ok/);
+  assert.match(source, /cleanUrl === ["']\/health["']/);
+  assert.match(source, /cleanUrl === ["']\/api\/health["']/);
+  assert.match(source, /cleanUrl === ["']\/api\/products["']/);
+  assert.match(source, /cleanUrl === ["']\/api\/state["']/);
+  assert.match(source, /cleanUrl === ["']\/api\/paypal\/payout["']/);
+  assert.match(source, /PAYOUT_NOT_CONFIGURED/);
+  assert.match(source, /cleanUrl === ["']\/api\/monetization\/status["']/);
 });
