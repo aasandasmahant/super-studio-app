@@ -407,32 +407,16 @@ function registerChatRoutes(app) {
     res.json({ ok: true, code: item.code, clicks: item.clicks });
   });
 
+  // SECURITY HOLD: do not create payout requests from client-supplied identity
+  // or amounts. Enable only after authenticated accounts, server-calculated
+  // payable balances, audit logging and a verified payout provider are ready.
   app.post("/api/paypal/payout-request", (req, res) => {
-    const paypalEmail = String(req.body?.paypalEmail || "").trim();
-    const amount = Number(req.body?.amount || 0);
-    const userName = String(req.body?.userName || "").trim();
-
-    const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(paypalEmail);
-    if (!emailValid) {
-      return res.status(400).json({ ok: false, error: "Valid PayPal email is required" });
-    }
-    if (!userName || isNaN(amount) || amount <= 0) {
-      return res.status(400).json({ ok: false, error: "Valid userName and positive amount required" });
-    }
-
-    const store = loadStore();
-    const payout = {
-      id: "po_" + crypto.randomBytes(4).toString("hex"),
-      userName,
-      paypalEmail,
-      amount: Number(amount.toFixed(2)),
-      status: "pending_review",
-      createdAt: new Date().toISOString()
-    };
-    store.paypalPayouts.push(payout);
-    saveStore(store);
-
-    res.status(201).json({ ok: true, payout });
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(503).json({
+      ok: false,
+      code: "PAYOUT_REQUEST_NOT_CONFIGURED",
+      error: "Payout requests are unavailable until account authentication and server-side balance verification are enabled."
+    });
   });
 }
 

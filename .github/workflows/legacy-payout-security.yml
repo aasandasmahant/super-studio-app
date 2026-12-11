@@ -1,0 +1,20 @@
+name: Legacy payout request security
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: ["fix/**"]
+
+jobs:
+  legacy-payout-security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run legacy payout security test
+        run: node --test tests/chat-module-payout-security.test.js
+      - name: Check chat module syntax
+        run: node --check chat-module.js
