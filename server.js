@@ -286,26 +286,4 @@ if (typeof server !== "undefined" && server && typeof server.listeners === "func
 }
 /* YAS_CHAT_STEP5_HOOK_END */
 
-/* YAS_ENFORCE_429_START */
-const { allowMessageBurst: __yasAllowBurst } = require("./yaschat-live");
-if (typeof server !== "undefined" && server && typeof server.listeners === "function") {
-  const __prevReq429 = server.listeners("request").slice();
-  server.removeAllListeners("request");
-  server.on("request", async (req, res) => {
-    try {
-      const __p = (req && req.url ? req.url : "/").split("?")[0];
-      if (__p === "/api/chat/messages" && req.method === "POST") {
-        const __ip = ((req.headers && req.headers["x-forwarded-for"]) || (req.socket && req.socket.remoteAddress) || "local").toString().split(",")[0].trim();
-        if (!__yasAllowBurst(__ip)) {
-          if (!res.headersSent) {
-            res.writeHead(429, { "Content-Type": "application/json; charset=utf-8" });
-            res.end(JSON.stringify({ ok: false, error: "RATE_LIMITED" }));
-          }
-          return;
-        }
-      }
-    } catch {}
-    for (const __fn of __prevReq429) { await __fn.call(server, req, res); }
-  });
-}
-/* YAS_ENFORCE_429_END */
+
