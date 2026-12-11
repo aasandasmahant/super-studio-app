@@ -15,23 +15,32 @@ function sendJson(res, statusCode, payload) {
   res.end(body);
 }
 
+const MAX_CHAT_BODY_BYTES = 16 * 1024;
+
 function parseJsonBody(req) {
   return new Promise((resolve, reject) => {
-    let raw = "";
+    const chunks = [];
     let size = 0;
+    let tooLarge = false;
     req.on("data", (chunk) => {
       size += chunk.length;
-      if (size > 16384) {
-        reject(new Error("PAYLOAD_TOO_LARGE"));
-        req.destroy();
+      if (size > MAX_CHAT_BODY_BYTES) {
+        tooLarge = true;
+        chunks.length = 0;
         return;
       }
-      raw += chunk.toString("utf8");
+      if (!tooLarge) chunks.push(chunk);
     });
     req.on("end", () => {
+      if (tooLarge) return reject(new Error("PAYLOAD_TOO_LARGE"));
+      const raw = Buffer.concat(chunks).toString("utf8");
       if (!raw.trim()) return resolve({});
       try {
-        resolve(JSON.parse(raw));
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          return reject(new Error("INVALID_JSON_OBJECT"));
+        }
+        resolve(parsed);
       } catch {
         reject(new Error("INVALID_JSON"));
       }
@@ -103,7 +112,7 @@ module.exports = function wrappedChatRoutes(req, res, ...rest) {
   try {
     const p = (req && req.url ? req.url : "/").split("?")[0];
     if (p === "/api/chat/messages" && req.method === "POST") {
-      const ipKey = ((req.headers && req.headers["x-forwarded-for"]) || (req.socket && req.socket.remoteAddress) || "local").toString().split(",")[0].trim();
+      const ipKey = String((req.socket && req.socket.remoteAddress) || "unknown").slice(0, 128);
       if (!allowMessageBurst(ipKey)) {
         if (!res.headersSent) {
           res.writeHead(429, { "Content-Type": "application/json; charset=utf-8" });
