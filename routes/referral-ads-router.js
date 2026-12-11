@@ -4,6 +4,20 @@ const { InFeedAdsService } = require('../modules/in-feed-ads-service');
 
 function createReferralAdsRouter(stateStore) {
   const router = express.Router();
+
+  // SECURITY HOLD: order confirmations supplied by clients are not proof of
+  // payment. Keep balance, payout and ad-write operations closed until verified
+  // provider webhooks, authenticated ownership and audit logging are connected.
+  // Public ad listing remains available for the product feed.
+  router.use((req, res, next) => {
+    if (req.method === 'GET' && req.path === '/ads') return next();
+    res.set('Cache-Control', 'no-store');
+    return res.status(503).json({
+      ok: false,
+      code: 'MONETIZATION_VERIFICATION_NOT_READY',
+      error: 'Referral balances, order confirmation, payouts and ad management are unavailable until secure verification and authentication are configured.'
+    });
+  });
   const refService = new ReferralPayPalService(stateStore, {
     commissionRate: 0.30,
     minPayoutUsd: 100
