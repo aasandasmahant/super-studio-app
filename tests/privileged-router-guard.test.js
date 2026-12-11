@@ -29,6 +29,7 @@ for (const relativePath of protectedRouters) {
 
     assert.notEqual(importAt, -1, 'shared security guard must be imported');
     assert.notEqual(guardAt, -1, 'shared security guard must be mounted');
+    assert.equal((source.match(/router\\.use\\(adminApiUnavailable\\)/g) || []).length, 1, 'guard must be mounted exactly once');
     assert.notEqual(firstRouteAt, -1, 'router must contain route handlers');
     assert.ok(importAt < guardAt && guardAt < firstRouteAt, 'guard must run before every route');
   });
