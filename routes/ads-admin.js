@@ -1,8 +1,12 @@
+'use strict';
+
 const express = require('express');
+const adminApiUnavailable = require('../security/admin-api-guard');
 const router = express.Router();
-const db = require('../database/db');
-router.get('/slots', (req, res) => {
-  const data = db.read();
-  res.json({ ads: data.ads, status: 'Active' });
-});
+
+// This legacy router contains privileged operational data or mutations.
+// Keep every endpoint unavailable until verified sessions, role checks,
+// CSRF protection and audit logging are integrated into the active server.
+router.use(adminApiUnavailable);
+
 module.exports = router;
