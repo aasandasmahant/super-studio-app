@@ -3,6 +3,10 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const { formatUptime } = require("./status-helper");
+const {
+  MAX_BOOKMARKS, normalizeRoom, normalizeMessage, sanitizePublicState,
+  appendBoundedMessage, toClientState, escapeHtml
+} = require("./security/public-state-limits");
 
 const PORT = process.env.PORT || 3000;
 const pubDir = path.join(__dirname, "public");
@@ -43,19 +47,16 @@ function readStore() {
       return JSON.parse(JSON.stringify(DEFAULT_STORE));
     }
     const parsed = JSON.parse(fs.readFileSync(storeFile, "utf8"));
-    return {
-      bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [],
-      room: parsed.room || "General Community",
-      messages: parsed.messages && typeof parsed.messages === "object" ? parsed.messages : DEFAULT_STORE.messages
-    };
+    return sanitizePublicState(parsed, DEFAULT_STORE, PRODUCTS.map(product => product.id));
   } catch {
-    return JSON.parse(JSON.stringify(DEFAULT_STORE));
+    return sanitizePublicState(DEFAULT_STORE, DEFAULT_STORE, PRODUCTS.map(product => product.id));
   }
 }
 
 function writeStore(nextState) {
   if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
-  fs.writeFileSync(storeFile, JSON.stringify(nextState, null, 2), "utf8");
+  const safeState = sanitizePublicState(nextState, DEFAULT_STORE, PRODUCTS.map(product => product.id));
+  fs.writeFileSync(storeFile, JSON.stringify(safeState, null, 2), "utf8");
 }
 
 const mimeTypes = {
@@ -138,36 +139,48 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (cleanUrl === "/api/state" && req.method === "GET") {
-    return sendJson(res, 200, { ok: true, state: readStore() });
+    res.setHeader("Cache-Control", "no-store");
+    return sendJson(res, 200, { ok: true, state: toClientState(readStore()) });
   }
 
   if (cleanUrl === "/api/bookmarks/toggle" && req.method === "POST") {
     const body = await readBody(req);
     if (rejectInvalidBody(res, body)) return;
-    const id = String(body.id || "").trim();
-    const st = readStore();
-    if (id) {
-      if (st.bookmarks.includes(id)) st.bookmarks = st.bookmarks.filter(x => x !== id);
-      else st.bookmarks.push(id);
-      writeStore(st);
+    const id = typeof body.id === "string" ? body.id.trim() : "";
+    const allowedProductIds = new Set(PRODUCTS.map(product => product.id));
+    if (!allowedProductIds.has(id)) {
+      return sendJson(res, 400, { ok: false, code: "INVALID_PRODUCT_ID" });
     }
+    const st = readStore();
+    if (st.bookmarks.includes(id)) {
+      st.bookmarks = st.bookmarks.filter(x => x !== id);
+    } else {
+      if (st.bookmarks.length >= MAX_BOOKMARKS) {
+        return sendJson(res, 409, { ok: false, code: "BOOKMARK_LIMIT_REACHED" });
+      }
+      st.bookmarks.push(id);
+    }
+    writeStore(st);
     return sendJson(res, 200, { ok: true, bookmarks: st.bookmarks });
   }
 
   if (cleanUrl === "/api/chat/message" && req.method === "POST") {
     const body = await readBody(req);
     if (rejectInvalidBody(res, body)) return;
-    const room = String(body.room || "General Community");
-    const text = String(body.text || "").trim();
+    const room = normalizeRoom(body.room);
+    const text = normalizeMessage(body.text);
+    if (!room) return sendJson(res, 400, { ok: false, code: "INVALID_CHAT_ROOM" });
+    if (!text) return sendJson(res, 400, { ok: false, code: "INVALID_CHAT_MESSAGE" });
     const st = readStore();
     st.room = room;
-    st.messages[room] = Array.isArray(st.messages[room]) ? st.messages[room] : [];
-    if (text) {
-      const safe = text.replace(/</g, "&lt;").replace(/>/g, "&gt;");
-      st.messages[room].push("<strong>You:</strong> " + safe);
-      writeStore(st);
-    }
-    return sendJson(res, 200, { ok: true, room: st.room, messages: st.messages[room] });
+    appendBoundedMessage(st, room, text);
+    writeStore(st);
+    res.setHeader("Cache-Control", "no-store");
+    return sendJson(res, 200, {
+      ok: true,
+      room: st.room,
+      messages: st.messages[room].map(escapeHtml)
+    });
   }
 
   // SECURITY HOLD: payout requests must not be accepted until the caller is
