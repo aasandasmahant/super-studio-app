@@ -15,8 +15,16 @@ test('enforces password policy', () => {
 test('hashes passwords and verifies only the matching password', async () => {
   const encoded = await auth.hashPassword('StrongPassword123');
   assert.equal(encoded.startsWith('scrypt$16384$8$1$'), true);
+  assert.equal(auth.isSupportedPasswordHash(encoded), true);
   assert.equal(await auth.verifyPassword('StrongPassword123', encoded), true);
   assert.equal(await auth.verifyPassword('WrongPassword123', encoded), false);
+});
+
+test('rejects malformed, truncated, and non-canonical scrypt hashes', () => {
+  assert.equal(auth.isSupportedPasswordHash('scrypt$hash'), false);
+  assert.equal(auth.isSupportedPasswordHash('scrypt$16384$8$1$short$short'), false);
+  assert.equal(auth.isSupportedPasswordHash('scrypt$32768$8$1$AAAAAAAAAAAAAAAAAAAAAA$' + 'A'.repeat(86)), false);
+  assert.equal(auth.isSupportedPasswordHash(null), false);
 });
 
 test('creates opaque tokens and one-way digests', () => {
