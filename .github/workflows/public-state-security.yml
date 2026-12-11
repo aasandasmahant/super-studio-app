@@ -1,0 +1,22 @@
+name: Public state storage security
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: ["fix/**"]
+
+jobs:
+  public-state-security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run public state security tests
+        run: node --test tests/public-state-limits.test.js
+      - name: Check server and helper syntax
+        run: |
+          node --check server.js
+          node --check security/public-state-limits.js
