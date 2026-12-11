@@ -56,4 +56,5 @@ test('Mongo auth store rejects invalid roles and weak password-hash formats', as
     constructor() { return { connect: async () => ({ db: () => ({ collection: () => ({ createIndex: async () => {}, insertOne: async () => ({ insertedId: 'id' }) }) }) }), close: async () => {} }; }
   } });
   await assert.rejects(store.createUser({ name: 'X', email: 'x@example.com', passwordHash: 'plain', role: 'owner' }), /supported password hash/);
+  await assert.rejects(store.createUser({ name: 'X', email: 'not-an-email', passwordHash: 'scrypt$valid-format', role: 'user' }), /Valid name and email/);
 });
